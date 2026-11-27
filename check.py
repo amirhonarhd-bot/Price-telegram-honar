@@ -86,6 +86,17 @@ def send(text):
     )
 
 
+def send_long(header, items):
+    chunk = header
+    for it in items:
+        if len(chunk) + len(it) > 3500:
+            send(chunk)
+            chunk = ""
+        chunk += "\n\n" + it
+    if chunk.strip():
+        send(chunk)
+
+
 def main():
     own = fetch_posts(OWN, 4)
     sup = fetch_posts(SUP, 10)
@@ -111,15 +122,18 @@ def main():
     unmatched = []
     for pid in sorted(own, reverse=True)[:70]:
         if pid not in used and get_prices(norm(own[pid])):
-            title = own[pid].strip().split("\n")[0][:40]
-            unmatched.append(f"{title} — https://t.me/{OWN}/{pid}")
+            lines = [l.strip() for l in own[pid].split("\n")
+                     if len(re.sub(r"\W", "", l)) > 1]
+            title = " | ".join(lines[:3])[:90]
+            price = get_prices(norm(own[pid]))[0]
+            unmatched.append(f"{title} — {price:,}\nhttps://t.me/{OWN}/{pid}")
 
     if bad_lines:
-        send("قیمت این محصولات را اصلاح کن:\n\n" + "\n\n".join(bad_lines))
+        send_long("قیمت این محصولات را اصلاح کن:", bad_lines)
     elif os.environ.get("ALWAYS_SEND") == "1":
-        send("همه‌ی قیمت‌ها اوکی است:\n\n" + "\n\n".join(all_lines))
+        send_long("همه‌ی قیمت‌ها اوکی است:", all_lines)
     if unmatched and os.environ.get("ALWAYS_SEND") == "1":
-        send("محصولاتی که هنوز در جدول نیستند:\n\n" + "\n".join(unmatched))
+        send_long("محصولاتی که هنوز در جدول نیستند:", unmatched)
     print("\n\n".join(all_lines))
 
 
