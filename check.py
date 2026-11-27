@@ -5,26 +5,29 @@ from bs4 import BeautifulSoup
 
 OWN = "honaravval_gift"
 SUP = "kadoland_box"
-MIN_MARGIN = 0.0  # اگر بخواهی وقتی سودت زیر ۵٪ شد هم خبر بدهد، بنویس 0.05
+MIN_MARGIN = 0.0  # برای هشدار وقتی سودت زیر ۵٪ شد: 0.05
 
-PRODUCTS = [
-    {"name": "جعبه مربع ۳ سایز", "own": ["مربع"], "sup": ["مربع"]},
-    {"name": "جعبه پاپیون‌دار ۴ عددی",
-     "own": ["پاپیوندار|پاپیون دار"], "sup": ["پاپیوندار|پاپیون دار"],
-     "sup_none": ["صلیبی"]},
-    {"name": "جعبه مستطیل درب‌طلقی ۴ عددی",
-     "own": ["مستطیل", "طلقی"], "sup": ["مستطیل", "طلقی"],
-     "own_none": ["رباندار"], "sup_none": ["رباندار"]},
-    {"name": "جعبه درب‌طلقی ۶ عددی",
-     "own": ["طلقی", "6 عددی|6عددی|6تایی"], "sup": ["طلقی", "6 عددی|6عددی|6تایی"],
-     "own_none": ["مستطیل"], "sup_none": ["مستطیل"]},
-    {"name": "گاری یلدا", "own": ["گاری"], "sup": ["گاری"]},
-    {"name": "درختچه یلدا", "own": ["درختچه|درخچه"], "sup": ["درختچه|درخچه"]},
-    {"name": "شمع هندوانه", "own": ["شمع هندوانه"], "sup": ["شمع هندوانه"],
-     "sup_none": ["قاچ"]},
+# هر ردیف: ([شماره پست‌های تو], شماره پست کادولند, اسم)
+# شماره پست = عدد آخر لینک
+PAIRS = [
+    ([974, 975], 7460, "جعبه مربع ۳ سایز"),
+    ([976], 7462, "جعبه پاپیون‌دار ۴ عددی"),
+    ([977], 7463, "جعبه مستطیل درب‌طلقی ۴ عددی"),
+    ([978], 7464, "جعبه درب‌طلقی ۶ عددی"),
+    ([985], 7465, "گاری یلدا"),
+    ([986], 7466, "درختچه یلدا"),
+    ([987], 7467, "شمع هندوانه"),
+    ([932], 7433, "جعبه دستبندی پاپیون صلیبی ۱۲ عددی"),
+    ([946, 947, 948, 949, 950, 951, 952], 7453, "جعبه ۱۰ سایز هارد روبان طلاکوب"),
+    ([934, 935, 936, 937], 7448, "جعبه ۱۰ سایز هارد"),
+    ([921, 922], 7438, "رباندار ۴ عددی (ارزان) - تأیید شود"),
+    ([923, 924], 7440, "رباندار ۴ عددی (گران) - تأیید شود"),
+    ([925], 7442, "رباندار ۶ عددی"),
 ]
 
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+HEADERS = {"User-Agent": "Mozilla/5.0"}
+CACHE = {}
 
 
 def norm(t):
@@ -38,18 +41,32 @@ def get_prices(t):
     return [int(re.sub(r"[/,٬]", "", f)) for f in found]
 
 
-def match(t, must, none):
-    for m in must:
-        if not any(norm(a) in t for a in m.split("|")):
-            return False
-    return not any(norm(n) in t for n in none)
+def fetch_post(channel, pid):
+    key = (channel, pid)
+    if key in CACHE:
+        return CACHE[key]
+    text = ""
+    try:
+        r = requests.get(
+            f"https://t.me/{channel}/{pid}",
+            params={"embed": "1", "mode": "tme"},
+            timeout=30, headers=HEADERS,
+        )
+        soup = BeautifulSoup(r.text, "html.parser")
+        t = soup.select_one("div.tgme_widget_message_text")
+        if t:
+            text = t.get_text("\n")
+    except Exception:
+        pass
+    CACHE[key] = text
+    return text
 
 
 def fetch_posts(channel, pages):
     posts = {}
     url = f"https://t.me/s/{channel}"
     for _ in range(pages):
-        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+        r = requests.get(url, timeout=30, headers=HEADERS)
         soup = BeautifulSoup(r.text, "html.parser")
         ids = []
         for m in soup.select("div.tgme_widget_message"):
@@ -65,16 +82,6 @@ def fetch_posts(channel, pages):
             break
         url = f"https://t.me/s/{channel}?before={min(ids)}"
     return posts
-
-
-def latest(posts, must, none):
-    for pid in sorted(posts, reverse=True):
-        t = norm(posts[pid])
-        if match(t, must, none):
-            prices = get_prices(t)
-            if prices:
-                return pid, prices
-    return None, []
 
 
 def send(text):
@@ -98,43 +105,48 @@ def send_long(header, items):
 
 
 def main():
-    own = fetch_posts(OWN, 4)
-    sup = fetch_posts(SUP, 10)
+    bad, ok, fail = [], [], []
     used = set()
-    bad_lines, all_lines = [], []
-    for p in PRODUCTS:
-        oid, op = latest(own, p["own"], p.get("own_none", []))
-        sid, sp = latest(sup, p["sup"], p.get("sup_none", []))
-        if not op or not sp:
-            all_lines.append(f"❔ {p['name']}: پیدا نشد")
-            continue
-        used.add(oid)
-        for i, (a, b) in enumerate(zip(op, sp)):
-            label = f" (سایز {i+1})" if len(op) > 1 else ""
+    for own_ids, sup_id, name in PAIRS:
+        sp = get_prices(norm(fetch_post(SUP, sup_id)))
+        for oid in own_ids:
+            used.add(oid)
+            op = get_prices(norm(fetch_post(OWN, oid)))
             link = f"https://t.me/{OWN}/{oid}"
-            line = f"{p['name']}{label}\nقیمت تو: {a:,} | تأمین‌کننده: {b:,}\n{link}"
-            if a <= b * (1 + MIN_MARGIN):
-                bad_lines.append("⚠️ " + line)
-                all_lines.append("⚠️ " + line)
-            else:
-                all_lines.append("✅ " + line)
+            if not op or not sp:
+                fail.append(f"❔ {name}\nقیمت خوانده نشد\n{link}")
+                continue
+            for i, (a, b) in enumerate(zip(op, sp)):
+                label = f" (قیمت {i + 1})" if len(op) > 1 else ""
+                line = f"{name}{label}\nقیمت تو: {a:,} | تأمین‌کننده: {b:,}\n{link}"
+                if a <= b * (1 + MIN_MARGIN):
+                    bad.append("⚠️ " + line)
+                else:
+                    ok.append("✅ " + line)
 
-    unmatched = []
-    for pid in sorted(own, reverse=True)[:70]:
-        if pid not in used and get_prices(norm(own[pid])):
-            lines = [l.strip() for l in own[pid].split("\n")
-                     if len(re.sub(r"\W", "", l)) > 1]
-            title = " | ".join(lines[:3])[:90]
-            price = get_prices(norm(own[pid]))[0]
-            unmatched.append(f"{title} — {price:,}\nhttps://t.me/{OWN}/{pid}")
+    always = os.environ.get("ALWAYS_SEND") == "1"
 
-    if bad_lines:
-        send_long("قیمت این محصولات را اصلاح کن:", bad_lines)
-    elif os.environ.get("ALWAYS_SEND") == "1":
-        send_long("همه‌ی قیمت‌ها اوکی است:", all_lines)
-    if unmatched and os.environ.get("ALWAYS_SEND") == "1":
-        send_long("محصولاتی که هنوز در جدول نیستند:", unmatched)
-    print("\n\n".join(all_lines))
+    if bad:
+        send_long("قیمت این محصولات را اصلاح کن:", bad)
+    elif always:
+        send_long("همه‌ی قیمت‌ها اوکی است:", ok)
+    if fail and always:
+        send_long("این‌ها خوانده نشدند:", fail)
+
+    if always:
+        own = fetch_posts(OWN, 4)
+        unmatched = []
+        for pid in sorted(own, reverse=True)[:70]:
+            if pid not in used and get_prices(norm(own[pid])):
+                lines = [l.strip() for l in own[pid].split("\n")
+                         if len(re.sub(r"\W", "", l)) > 1]
+                title = " | ".join(lines[:3])[:90]
+                price = get_prices(norm(own[pid]))[0]
+                unmatched.append(f"{title} — {price:,}\nhttps://t.me/{OWN}/{pid}")
+        if unmatched:
+            send_long("محصولاتی که هنوز در جدول نیستند:", unmatched)
+
+    print("\n\n".join(bad + ok + fail))
 
 
 main()
