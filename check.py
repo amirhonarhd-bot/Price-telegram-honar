@@ -80,15 +80,16 @@ def latest(posts, must, none):
 def send(text):
     requests.post(
         f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage",
-        data={"chat_id": os.environ["CHAT_ID"], "text": text,
+        data={"chat_id": os.environ["CHAT_ID"], "text": text[:4000],
               "disable_web_page_preview": "true"},
         timeout=30,
     )
 
 
 def main():
-    own = fetch_posts(OWN, 3)
-    sup = fetch_posts(SUP, 6)
+    own = fetch_posts(OWN, 4)
+    sup = fetch_posts(SUP, 10)
+    used = set()
     bad_lines, all_lines = [], []
     for p in PRODUCTS:
         oid, op = latest(own, p["own"], p.get("own_none", []))
@@ -96,6 +97,7 @@ def main():
         if not op or not sp:
             all_lines.append(f"❔ {p['name']}: پیدا نشد")
             continue
+        used.add(oid)
         for i, (a, b) in enumerate(zip(op, sp)):
             label = f" (سایز {i+1})" if len(op) > 1 else ""
             link = f"https://t.me/{OWN}/{oid}"
@@ -105,10 +107,19 @@ def main():
                 all_lines.append("⚠️ " + line)
             else:
                 all_lines.append("✅ " + line)
+
+    unmatched = []
+    for pid in sorted(own, reverse=True)[:70]:
+        if pid not in used and get_prices(norm(own[pid])):
+            title = own[pid].strip().split("\n")[0][:40]
+            unmatched.append(f"{title} — https://t.me/{OWN}/{pid}")
+
     if bad_lines:
         send("قیمت این محصولات را اصلاح کن:\n\n" + "\n\n".join(bad_lines))
     elif os.environ.get("ALWAYS_SEND") == "1":
         send("همه‌ی قیمت‌ها اوکی است:\n\n" + "\n\n".join(all_lines))
+    if unmatched and os.environ.get("ALWAYS_SEND") == "1":
+        send("محصولاتی که هنوز در جدول نیستند:\n\n" + "\n".join(unmatched))
     print("\n\n".join(all_lines))
 
 
