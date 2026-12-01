@@ -10,14 +10,15 @@ SUP = "kadoland_box"
 
 THIN = 0.05          # حاشیه‌ی کمتر از ۵٪ را «سود کم» حساب کن
 MANUAL = os.environ.get("ALWAYS_SEND") == "1"
-OWN_DAYS = 30 if MANUAL else 3     # اجرای دستی: ۳۰ روز، اجرای خودکار: ۳ روز
-SUP_DAYS = 90                      # چند روز عقب‌تر از کادولند خوانده شود
-MAX_PAGES = 150
+OWN_DAYS = 90 if MANUAL else 3     # اجرای دستی: ۹۰ روز، اجرای خودکار: ۳ روز
+SUP_DAYS = 120                     # چند روز عقب‌تر از کادولند خوانده شود
+OWN_PAGES = 100
+SUP_PAGES = 200
 
 # اگر ربات جفت‌سازی را اشتباه کرد، اینجا دستی درستش کن:
 # {شماره پست تو: شماره پست کادولند}
 OVERRIDES = {}
-# شماره پست‌هایی از کانال خودت که نباید بررسی شوند
+# شماره پست‌هایی از کانال خودت که نباید بررسی شوند، مثلاً {921, 922}
 IGNORE = set()
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -184,8 +185,8 @@ def judge(own_pr, cands):
 
 def main():
     now = datetime.now(timezone.utc)
-    own = fetch_channel(OWN, OWN_DAYS, 40)
-    sup = fetch_channel(SUP, SUP_DAYS, MAX_PAGES)
+    own = fetch_channel(OWN, OWN_DAYS, OWN_PAGES)
+    sup = fetch_channel(SUP, SUP_DAYS, SUP_PAGES)
 
     # گروه‌بندی پست‌های کادولند بر اساس متن؛ جدیدترین قیمت هر گروه
     sgroups = {}
