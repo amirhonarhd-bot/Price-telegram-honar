@@ -2,7 +2,6 @@ import os
 import requests
 
 HOST = "https://honaravval.ir"
-URL = HOST + "/api/v4/products/43/"
 KEY = os.environ.get("MIXIN_API_KEY", "")
 H = {
     "Accept": "application/json",
@@ -19,59 +18,66 @@ def send(text):
     )
 
 
-def find_price(d):
+def find_list(d):
+    if isinstance(d, list) and d and isinstance(d[0], dict) and "id" in d[0]:
+        return d
     if isinstance(d, dict):
-        v = d.get("price")
-        if v is not None and not isinstance(v, (dict, list)):
-            return v
-        for x in d.values():
-            p = find_price(x)
-            if p is not None:
-                return p
-    elif isinstance(d, list):
-        for x in d:
-            p = find_price(x)
-            if p is not None:
-                return p
+        for v in d.values():
+            r = find_list(v)
+            if r is not None:
+                return r
     return None
 
 
 def main():
-    if not KEY:
-        send("MIXIN_API_KEY ثبت نشده است.")
-        return
     out = []
-
-    r = requests.get(URL, headers=H, timeout=30)
-    out.append(f"خواندن: {r.status_code}")
-    out.append("شروع پاسخ: " + r.text[:300].replace("\n", " "))
+    r = requests.get(HOST + "/api/v4/products/", headers=H,
+                     params={"page_size": 100}, timeout=30)
+    out.append(f"لیست محصولات: {r.status_code}")
     try:
         data = r.json()
     except Exception:
-        out.append("پاسخ JSON نبود")
+        out.append("پاسخ JSON نبود: " + r.text[:200])
         send("\n".join(out))
         return
 
-    price = find_price(data)
-    out.append(f"قیمت فعلی: {price!r}")
-    if price is None:
-        out.append("فیلد price پیدا نشد")
+    if isinstance(data, dict):
+        out.append("کلیدهای اصلی: " + ", ".join(data.keys()))
+        inner = data.get("data")
+        if isinstance(inner, dict):
+            for k, v in inner.items():
+                if not isinstance(v, (list, dict)):
+                    out.append(f"{k} = {str(v)[:50]}")
+        for k, v in data.items():
+            if k != "data" and not isinstance(v, (list, dict)):
+                out.append(f"{k} = {str(v)[:50]}")
+
+    items = find_list(data)
+    if items is None:
+        out.append("لیستی از محصولات پیدا نشد")
+        out.append("شروع پاسخ: " + r.text[:300].replace("\n", " "))
         send("\n".join(out))
         return
 
-    h2 = dict(H)
-    h2["Content-Type"] = "application/json"
-    p = requests.patch(URL, json={"price": price}, headers=h2, timeout=30)
-    out.append(f"نوشتن (همان قیمت): {p.status_code}")
-    out.append("پاسخ: " + p.text[:300].replace("\n", " "))
+    out.append(f"تعداد محصول در این صفحه: {len(items)}")
+    out.append("فیلدهای هر محصول: " + ", ".join(list(items[0].keys())[:25]))
+    for it in items[:3]:
+        out.append(f"- {it.get('id')} | {str(it.get('name'))[:50]} | قیمت: {it.get('price')}")
 
-    r2 = requests.get(URL, headers=H, timeout=30)
+    r2 = requests.get(HOST + "/api/v4/products/", headers=H,
+                      params={"page": 2, "page_size": 100}, timeout=30)
+    out.append(f"\nصفحه ۲: {r2.status_code}")
     try:
-        out.append(f"قیمت بعد از نوشتن: {find_price(r2.json())!r}")
+        items2 = find_list(r2.json())
+        if items2:
+            out.append(f"تعداد در صفحه ۲: {len(items2)}، اولین شناسه: {items2[0].get('id')}")
+            out.append("(اگر با صفحه ۱ فرق دارد، صفحه‌بندی کار می‌کند)")
+        else:
+            out.append("صفحه ۲ لیست نداشت")
     except Exception:
-        out.append("خواندن دوباره ناموفق")
+        out.append("صفحه ۲ JSON نبود")
 
-    send("نتیجه‌ی تست نوشتن:\n" + "\n".join(out))
+    send("نتیجه‌ی لیست محصولات:\n" + "\n".join(out))
 
 
 main()
