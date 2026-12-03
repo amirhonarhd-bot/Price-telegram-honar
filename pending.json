@@ -1,15 +1,4 @@
 {
- "110": {
-  "announced": true,
-  "ch": 100000,
-  "compare": 170000.0,
-  "id": 110,
-  "name": "عروسک مستر دماغ",
-  "new": 130000,
-  "old": 140000,
-  "post": 664,
-  "variants": false
- },
  "140": {
   "announced": true,
   "ch": 425000,
