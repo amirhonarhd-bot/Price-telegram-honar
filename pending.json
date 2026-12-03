@@ -1,92 +1,4 @@
 {
- "140": {
-  "announced": true,
-  "ch": 425000,
-  "compare": 590000.0,
-  "id": 140,
-  "name": "جعبه دستبندی ساده عمده بسته ۱۲ عددی",
-  "new": 552500,
-  "old": 450000,
-  "post": 701,
-  "variants": false
- },
- "152": {
-  "announced": true,
-  "ch": 730000,
-  "compare": 1100000.0,
-  "id": 152,
-  "name": "جعبه ۲ سایز هاردباکس عمده بسته ۴ عددی رنگ جور",
-  "new": 949000,
-  "old": 940000,
-  "post": 642,
-  "variants": false
- },
- "157": {
-  "announced": true,
-  "ch": 1250000,
-  "compare": 2200000.0,
-  "id": 157,
-  "name": "جعبه ۱۰ سایز روبان صلیبی عمده",
-  "new": 1625000,
-  "old": 1500000,
-  "post": 578,
-  "variants": false
- },
- "158": {
-  "announced": true,
-  "ch": 200000,
-  "compare": 270000.0,
-  "id": 158,
-  "name": "پوشال کاغذی بنفش عمده بسته ۲۰ عددی",
-  "new": 260000,
-  "old": 210000,
-  "post": 369,
-  "variants": false
- },
- "159": {
-  "announced": true,
-  "ch": 250000,
-  "compare": 299000.0,
-  "id": 159,
-  "name": "پوشال کاغذی نوشته دار عمده بسته ۲۰ عددی",
-  "new": 325000,
-  "old": 250000,
-  "post": 368,
-  "variants": false
- },
- "160": {
-  "announced": true,
-  "ch": 200000,
-  "compare": 270000.0,
-  "id": 160,
-  "name": "پوشال کاغذی کرم عمده بسته ۲۰ عددی",
-  "new": 260000,
-  "old": 210000,
-  "post": 369,
-  "variants": false
- },
- "161": {
-  "announced": true,
-  "ch": 200000,
-  "compare": 270000.0,
-  "id": 161,
-  "name": "پوشال کاغذی رنگ جور عمده بسته ۲۰ عددی",
-  "new": 260000,
-  "old": 210000,
-  "post": 369,
-  "variants": false
- },
- "163": {
-  "announced": true,
-  "ch": 200000,
-  "compare": 270000.0,
-  "id": 163,
-  "name": "پوشال کاغذی مشکی عمده بسته ۲۰ عددی",
-  "new": 260000,
-  "old": 210000,
-  "post": 369,
-  "variants": false
- },
  "164": {
   "announced": true,
   "ch": 250000,
@@ -98,39 +10,6 @@
   "post": 368,
   "variants": false
  },
- "165": {
-  "announced": true,
-  "ch": 200000,
-  "compare": 270000.0,
-  "id": 165,
-  "name": "پوشال کاغذی کرافت عمده بسته ۲۰ عددی",
-  "new": 260000,
-  "old": 210000,
-  "post": 369,
-  "variants": false
- },
- "166": {
-  "announced": true,
-  "ch": 200000,
-  "compare": 270000.0,
-  "id": 166,
-  "name": "پوشال کاغذی سفید عمده بسته ۲۰ عددی",
-  "new": 260000,
-  "old": 210000,
-  "post": 369,
-  "variants": false
- },
- "167": {
-  "announced": true,
-  "ch": 250000,
-  "compare": 250000.0,
-  "id": 167,
-  "name": "پوشال کاغذی لیزری عمده بسته ۱۰ عددی",
-  "new": 325000,
-  "old": 210000,
-  "post": 662,
-  "variants": false
- },
  "169": {
   "announced": true,
   "ch": 270000,
@@ -140,39 +19,6 @@
   "new": 351000,
   "old": 270000,
   "post": 355,
-  "variants": false
- },
- "171": {
-  "announced": true,
-  "ch": 2208000,
-  "compare": 2950000.0,
-  "id": 171,
-  "name": "بگ طلقی دسته چرم سایز ۳ عمده بسته ۱۲ عددی",
-  "new": 2870400,
-  "old": 2300000,
-  "post": 348,
-  "variants": false
- },
- "172": {
-  "announced": true,
-  "ch": 1800000,
-  "compare": 2380000.0,
-  "id": 172,
-  "name": "بگ طلقی دسته چرم سایز ۲ عمده بسته ۱۲ عددی",
-  "new": 2340000,
-  "old": 2000000,
-  "post": 346,
-  "variants": false
- },
- "173": {
-  "announced": true,
-  "ch": 1416000,
-  "compare": 1900000.0,
-  "id": 173,
-  "name": "بگ طلقی دسته چرم سایز ۱ عمده بسته ۱۲ عددی",
-  "new": 1840800,
-  "old": 1475000,
-  "post": 344,
   "variants": false
  },
  "209": {
@@ -239,17 +85,6 @@
   "new": 2535000,
   "old": 2500000,
   "post": 549,
-  "variants": false
- },
- "46": {
-  "announced": true,
-  "ch": 2340000,
-  "compare": 3950000.0,
-  "id": 46,
-  "name": "بگ مزونی بزرگ",
-  "new": 3042000,
-  "old": 3000000,
-  "post": 839,
   "variants": false
  }
 }
