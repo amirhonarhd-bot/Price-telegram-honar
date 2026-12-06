@@ -1,0 +1,36 @@
+name: backfill-bale
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "تعداد پست‌ها"
+        default: "60"
+permissions:
+  contents: write
+concurrency:
+  group: cross-post
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4
+      - run: python backfill.py
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          BALE_TOKEN: ${{ secrets.BALE_TOKEN }}
+          BALE_CHAT: ${{ secrets.BALE_CHAT }}
+          COUNT: ${{ github.event.inputs.count }}
+      - name: save state
+        if: always()
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git add crosspost_state.json || true
+          git diff --cached --quiet || (git commit -m "update crosspost state" && git pull --rebase && git push)
