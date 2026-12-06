@@ -12,10 +12,31 @@ BALE_API = f"https://tapi.bale.ai/bot{BALE_TOKEN}/"
 RESEND_LAST = os.environ.get("RESEND_LAST") == "1"
 STATE_FILE = "crosspost_state.json"
 
-# کلمه‌هایی که از متن پست حذف می‌شوند
+# ===== تنظیمات متن بله: اینجا را ویرایش کن =====
+
+# هر خطی که یکی از این عبارت‌ها را داشته باشد، و همه‌ی خط‌های بعدش، از پست حذف می‌شود
+OLD_MARKERS = ["ثبت سفارش", "استعلام موجودی"]
+
+# اگر این‌ها جای دیگری از متن بودند هم آن خط حذف می‌شود
+# (عبارت «کانال تلگرام» عمداً از این لیست برداشته شده)
+OLD_CONTACTS = ["amir_artlove", "09100773843", "t.me/honaravval_gift"]
+
+# متنی که به آخر هر پست در بله اضافه می‌شود. جای BALE_ID و شماره_تماس را پر کن
+BALE_FOOTER = """📲 ثبت سفارش و استعلام موجودی:
+@amir_artlove
+
+☎️ تماس:
+09100773843
+
+🔗 کانال بله هنراول:
+https://ble.ir/honaravval_gift"""
+
+# کلمه‌هایی که از بقیه‌ی متن حذف می‌شوند
 REMOVE_WORDS = ["تلگرام"]
+# ==============================================
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
+DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 def tg(text):
@@ -70,13 +91,24 @@ def parse_widgets(html):
     return out
 
 
+def has_old(line):
+    n = line.translate(DIGITS).lower()
+    return any(c.lower() in n for c in OLD_CONTACTS)
+
+
 def adapt(text):
-    body = text
+    lines = text.split("\n")
+    for i, l in enumerate(lines):
+        if any(m in l for m in OLD_MARKERS):
+            lines = lines[:i]
+            break
+    lines = [l for l in lines if not has_old(l)]
+    body = "\n".join(lines).strip()
     for word in REMOVE_WORDS:
         body = body.replace(word, "")
     body = re.sub(r"[ \t]{2,}", " ", body)
     body = re.sub(r"\n{3,}", "\n\n", body).strip()
-    return body
+    return (body + "\n\n" + BALE_FOOTER).strip()
 
 
 def bale(method, **kw):
@@ -141,6 +173,9 @@ def save_state(s):
 def main():
     if not BALE_TOKEN:
         tg("BALE_TOKEN ثبت نشده است.")
+        return
+    if "BALE_ID" in BALE_FOOTER or "شماره_تماس" in BALE_FOOTER:
+        tg("ارسال به بله انجام نشد: متن BALE_FOOTER در cross_post.py هنوز پر نشده است.")
         return
 
     html = get(f"https://t.me/s/{SRC}")
