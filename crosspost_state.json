@@ -3,13 +3,12 @@
  "msgs": {
   "1021": {
    "caption": true,
-   "hash": "a7bce5d7a12023501cb4bebc49de0804",
+   "hash": "f4956270b6741694a6d99c2383086873",
    "photo_ids": [
     50
    ],
    "prices": [
-    42000,
-    504000
+    42000
    ],
    "text_ids": []
   }
