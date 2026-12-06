@@ -1,6 +1,150 @@
 {
  "bale": 1073,
  "msgs": {
+  "1000": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    153
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1001": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    154
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1002": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    155
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1003": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    156
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1004": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    157
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1005": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    158
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1006": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    159
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1007": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    160
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1008": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    161
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1009": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    162
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1010": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    163
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "1011": {
+   "caption": true,
+   "hash": "2c8022f9945f326cccf4dadf8956a176",
+   "photo_ids": [
+    164
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
   "1012": {
    "caption": true,
    "hash": "2c8022f9945f326cccf4dadf8956a176",
@@ -110,6 +254,860 @@
    ],
    "prices": [
     42000
+   ],
+   "text_ids": []
+  },
+  "900": {
+   "caption": true,
+   "hash": "426b3a8dcecd09556b3dd1779e8b92bd",
+   "photo_ids": [
+    60
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "901": {
+   "caption": false,
+   "hash": "a5f7f3584a2b5e7837f3e9ab451fc762",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    61
+   ]
+  },
+  "902": {
+   "caption": true,
+   "hash": "d0ff77b13fb542a7f397ebbcaa24ce6b",
+   "photo_ids": [
+    62
+   ],
+   "prices": [
+    330000
+   ],
+   "text_ids": []
+  },
+  "905": {
+   "caption": false,
+   "hash": "d93239923b8427eb7bfa930f12bed951",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    63
+   ]
+  },
+  "906": {
+   "caption": true,
+   "hash": "51bf50a21b5af20cdbedee3ff231fb67",
+   "photo_ids": [
+    64
+   ],
+   "prices": [
+    2100000
+   ],
+   "text_ids": []
+  },
+  "907": {
+   "caption": true,
+   "hash": "51bf50a21b5af20cdbedee3ff231fb67",
+   "photo_ids": [
+    65
+   ],
+   "prices": [
+    2100000
+   ],
+   "text_ids": []
+  },
+  "908": {
+   "caption": true,
+   "hash": "51bf50a21b5af20cdbedee3ff231fb67",
+   "photo_ids": [
+    66
+   ],
+   "prices": [
+    2100000
+   ],
+   "text_ids": []
+  },
+  "909": {
+   "caption": true,
+   "hash": "51bf50a21b5af20cdbedee3ff231fb67",
+   "photo_ids": [
+    67
+   ],
+   "prices": [
+    2100000
+   ],
+   "text_ids": []
+  },
+  "910": {
+   "caption": false,
+   "hash": "1f50763c994a0ba3b50a016cda7227c8",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    68
+   ]
+  },
+  "911": {
+   "caption": true,
+   "hash": "0e251bccd47fd5991f670d1ea9a05c4b",
+   "photo_ids": [
+    69
+   ],
+   "prices": [
+    820000
+   ],
+   "text_ids": []
+  },
+  "912": {
+   "caption": true,
+   "hash": "e1e0915bce64bb98c2a18ac3dcd343df",
+   "photo_ids": [
+    70
+   ],
+   "prices": [
+    1120000
+   ],
+   "text_ids": []
+  },
+  "913": {
+   "caption": true,
+   "hash": "56c9d173406c39c219a9453b35afb849",
+   "photo_ids": [
+    71
+   ],
+   "prices": [
+    1290000
+   ],
+   "text_ids": []
+  },
+  "914": {
+   "caption": true,
+   "hash": "ccbbe26c2e2092d0c65869635ee1520b",
+   "photo_ids": [
+    72
+   ],
+   "prices": [
+    1120000
+   ],
+   "text_ids": []
+  },
+  "915": {
+   "caption": true,
+   "hash": "b15f9a85199a0f8e2d704d5e9cbb9d4f",
+   "photo_ids": [
+    73
+   ],
+   "prices": [
+    1440000
+   ],
+   "text_ids": []
+  },
+  "916": {
+   "caption": false,
+   "hash": "c6721a5518889bb681183c338edccc27",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    74
+   ]
+  },
+  "917": {
+   "caption": true,
+   "hash": "99dd32fa7e8a60850e6342b7faf12837",
+   "photo_ids": [
+    75
+   ],
+   "prices": [
+    820000
+   ],
+   "text_ids": []
+  },
+  "918": {
+   "caption": true,
+   "hash": "99dd32fa7e8a60850e6342b7faf12837",
+   "photo_ids": [
+    76
+   ],
+   "prices": [
+    820000
+   ],
+   "text_ids": []
+  },
+  "919": {
+   "caption": true,
+   "hash": "a123da31f11310af8549e7a64b46fcca",
+   "photo_ids": [
+    77
+   ],
+   "prices": [
+    970000
+   ],
+   "text_ids": []
+  },
+  "921": {
+   "caption": true,
+   "hash": "376339fc6fdee6b2ae18f825bea892f8",
+   "photo_ids": [
+    78
+   ],
+   "prices": [
+    475000
+   ],
+   "text_ids": []
+  },
+  "922": {
+   "caption": true,
+   "hash": "376339fc6fdee6b2ae18f825bea892f8",
+   "photo_ids": [
+    79
+   ],
+   "prices": [
+    475000
+   ],
+   "text_ids": []
+  },
+  "923": {
+   "caption": true,
+   "hash": "8a8774697d193ffecafbaed4379abdfe",
+   "photo_ids": [
+    80
+   ],
+   "prices": [
+    565000
+   ],
+   "text_ids": []
+  },
+  "924": {
+   "caption": true,
+   "hash": "8a8774697d193ffecafbaed4379abdfe",
+   "photo_ids": [
+    81
+   ],
+   "prices": [
+    565000
+   ],
+   "text_ids": []
+  },
+  "925": {
+   "caption": true,
+   "hash": "f4fe06378412fc26bbd494dbf5fdc84c",
+   "photo_ids": [
+    82
+   ],
+   "prices": [
+    690000
+   ],
+   "text_ids": []
+  },
+  "926": {
+   "caption": false,
+   "hash": "e9aeaeae4d1fbb8a9ffc493e8a1b4c8d",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    83
+   ]
+  },
+  "927": {
+   "caption": true,
+   "hash": "86eef234549a911c27228b3fe392f5f1",
+   "photo_ids": [
+    84
+   ],
+   "prices": [
+    1330000
+   ],
+   "text_ids": []
+  },
+  "928": {
+   "caption": true,
+   "hash": "912ca62182e79402a7194fb780967a0e",
+   "photo_ids": [
+    85
+   ],
+   "prices": [
+    760000
+   ],
+   "text_ids": []
+  },
+  "929": {
+   "caption": true,
+   "hash": "031f0378b1f56bc6bf101cf58a385858",
+   "photo_ids": [
+    86
+   ],
+   "prices": [
+    650000
+   ],
+   "text_ids": []
+  },
+  "930": {
+   "caption": true,
+   "hash": "95e06ebc5fc9b86c9b1189017c2354a4",
+   "photo_ids": [
+    87
+   ],
+   "prices": [
+    540000
+   ],
+   "text_ids": []
+  },
+  "931": {
+   "caption": true,
+   "hash": "0d3ea36ff2dba773607983771f2e7509",
+   "photo_ids": [
+    88
+   ],
+   "prices": [
+    1550000
+   ],
+   "text_ids": []
+  },
+  "932": {
+   "caption": true,
+   "hash": "0a63f44ff6752011821c8cd734a18424",
+   "photo_ids": [
+    89
+   ],
+   "prices": [
+    650000
+   ],
+   "text_ids": []
+  },
+  "933": {
+   "caption": false,
+   "hash": "28f7018b819317ff7ff9c848d17cf015",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    90
+   ]
+  },
+  "934": {
+   "caption": true,
+   "hash": "60bbdec820cfd19dfa1862939ad868ab",
+   "photo_ids": [
+    91
+   ],
+   "prices": [
+    1780000
+   ],
+   "text_ids": []
+  },
+  "935": {
+   "caption": true,
+   "hash": "60bbdec820cfd19dfa1862939ad868ab",
+   "photo_ids": [
+    92
+   ],
+   "prices": [
+    1780000
+   ],
+   "text_ids": []
+  },
+  "936": {
+   "caption": true,
+   "hash": "60bbdec820cfd19dfa1862939ad868ab",
+   "photo_ids": [
+    93
+   ],
+   "prices": [
+    1780000
+   ],
+   "text_ids": []
+  },
+  "937": {
+   "caption": true,
+   "hash": "60bbdec820cfd19dfa1862939ad868ab",
+   "photo_ids": [
+    94
+   ],
+   "prices": [
+    1780000
+   ],
+   "text_ids": []
+  },
+  "939": {
+   "caption": false,
+   "hash": "47eabeeb559d3e73c83bc33dee0973e8",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    95
+   ]
+  },
+  "940": {
+   "caption": true,
+   "hash": "c781dd1d2a1bf06ecc433231a6fdd6af",
+   "photo_ids": [
+    96
+   ],
+   "prices": [
+    95000
+   ],
+   "text_ids": []
+  },
+  "941": {
+   "caption": true,
+   "hash": "c781dd1d2a1bf06ecc433231a6fdd6af",
+   "photo_ids": [
+    97
+   ],
+   "prices": [
+    95000
+   ],
+   "text_ids": []
+  },
+  "942": {
+   "caption": true,
+   "hash": "c781dd1d2a1bf06ecc433231a6fdd6af",
+   "photo_ids": [
+    98
+   ],
+   "prices": [
+    95000
+   ],
+   "text_ids": []
+  },
+  "943": {
+   "caption": true,
+   "hash": "c781dd1d2a1bf06ecc433231a6fdd6af",
+   "photo_ids": [
+    99
+   ],
+   "prices": [
+    95000
+   ],
+   "text_ids": []
+  },
+  "944": {
+   "caption": true,
+   "hash": "c781dd1d2a1bf06ecc433231a6fdd6af",
+   "photo_ids": [
+    100
+   ],
+   "prices": [
+    95000
+   ],
+   "text_ids": []
+  },
+  "945": {
+   "caption": false,
+   "hash": "18e758bafcdc3f52387f5002ee2535e1",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    101
+   ]
+  },
+  "946": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    102
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "947": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    103
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "948": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    104
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "949": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    105
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "950": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    106
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "951": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    107
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "952": {
+   "caption": true,
+   "hash": "5c4c862599cc3ff6cbd9b91feff2f9fa",
+   "photo_ids": [
+    108
+   ],
+   "prices": [
+    1700000
+   ],
+   "text_ids": []
+  },
+  "953": {
+   "caption": false,
+   "hash": "3f920c8d2c3ff720ea53730a59dc89d3",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    109
+   ]
+  },
+  "954": {
+   "caption": true,
+   "hash": "1eed987bb9abcaf34d5d341ce1f319fe",
+   "photo_ids": [
+    110,
+    111
+   ],
+   "prices": [
+    510000
+   ],
+   "text_ids": []
+  },
+  "956": {
+   "caption": true,
+   "hash": "5fbb6df51b6b5c37b721c20f1a6d8966",
+   "photo_ids": [
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118
+   ],
+   "prices": [
+    410000
+   ],
+   "text_ids": []
+  },
+  "963": {
+   "caption": true,
+   "hash": "b46772f046a19c9a37f467797021b896",
+   "photo_ids": [
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+   ],
+   "prices": [
+    365000
+   ],
+   "text_ids": []
+  },
+  "969": {
+   "caption": false,
+   "hash": "897c9c5ff32a120203ce87f2aa630b7d",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    125
+   ]
+  },
+  "970": {
+   "caption": true,
+   "hash": "82829db16f3f3d729a348261c1c0a48a",
+   "photo_ids": [
+    126
+   ],
+   "prices": [
+    720000
+   ],
+   "text_ids": []
+  },
+  "971": {
+   "caption": true,
+   "hash": "82829db16f3f3d729a348261c1c0a48a",
+   "photo_ids": [
+    127
+   ],
+   "prices": [
+    720000
+   ],
+   "text_ids": []
+  },
+  "972": {
+   "caption": true,
+   "hash": "82829db16f3f3d729a348261c1c0a48a",
+   "photo_ids": [
+    128
+   ],
+   "prices": [
+    720000
+   ],
+   "text_ids": []
+  },
+  "973": {
+   "caption": false,
+   "hash": "c6721a5518889bb681183c338edccc27",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    129
+   ]
+  },
+  "974": {
+   "caption": true,
+   "hash": "1bb2238f430bf44134ae5e3de641a65a",
+   "photo_ids": [
+    130
+   ],
+   "prices": [
+    925000
+   ],
+   "text_ids": []
+  },
+  "975": {
+   "caption": true,
+   "hash": "f7ad05047577e7332e603c82b84c95ac",
+   "photo_ids": [
+    131
+   ],
+   "prices": [
+    925000
+   ],
+   "text_ids": []
+  },
+  "976": {
+   "caption": true,
+   "hash": "417274cde637159571cb70a6d686f919",
+   "photo_ids": [
+    132
+   ],
+   "prices": [
+    666000
+   ],
+   "text_ids": []
+  },
+  "977": {
+   "caption": true,
+   "hash": "651a807b23334146a009589d1733a10c",
+   "photo_ids": [
+    133
+   ],
+   "prices": [
+    734000
+   ],
+   "text_ids": []
+  },
+  "978": {
+   "caption": true,
+   "hash": "d91644194eff1fa934d5bbcd8e034f43",
+   "photo_ids": [
+    134
+   ],
+   "prices": [
+    935000
+   ],
+   "text_ids": []
+  },
+  "979": {
+   "caption": false,
+   "hash": "79a774eb9794431024063490dad21c4e",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    135
+   ]
+  },
+  "980": {
+   "caption": true,
+   "hash": "2f6b88e5b413a30c735d43d3d4ec6167",
+   "photo_ids": [
+    136,
+    137,
+    138,
+    139
+   ],
+   "prices": [
+    42000
+   ],
+   "text_ids": []
+  },
+  "984": {
+   "caption": false,
+   "hash": "728a2efa66022d4456fb35b8a5210da2",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    140
+   ]
+  },
+  "985": {
+   "caption": true,
+   "hash": "a30d1fdd004462c72edfe91dde199e04",
+   "photo_ids": [
+    141
+   ],
+   "prices": [
+    275000,
+    460000,
+    680000,
+    1120000,
+    1330000
+   ],
+   "text_ids": []
+  },
+  "986": {
+   "caption": true,
+   "hash": "c81c8b9b65e0cdfd137a799b416c9e81",
+   "photo_ids": [
+    142
+   ],
+   "prices": [
+    650000
+   ],
+   "text_ids": []
+  },
+  "987": {
+   "caption": true,
+   "hash": "156418a0682e5a2031eead5be94f702d",
+   "photo_ids": [
+    143
+   ],
+   "prices": [
+    45000
+   ],
+   "text_ids": []
+  },
+  "988": {
+   "caption": true,
+   "hash": "846478578980291a5ce01623eb7d399a",
+   "photo_ids": [
+    144
+   ],
+   "prices": [
+    45000
+   ],
+   "text_ids": []
+  },
+  "989": {
+   "caption": true,
+   "hash": "21cc7850bce3f16c81c004b93d6d5399",
+   "photo_ids": [
+    145
+   ],
+   "prices": [
+    65000
+   ],
+   "text_ids": []
+  },
+  "990": {
+   "caption": true,
+   "hash": "ca03562bfdc7c4a0f92405b1dfdac157",
+   "photo_ids": [
+    146
+   ],
+   "prices": [
+    1250000
+   ],
+   "text_ids": []
+  },
+  "991": {
+   "caption": true,
+   "hash": "de390310910b8dbff0ea6a8725a049eb",
+   "photo_ids": [
+    147
+   ],
+   "prices": [
+    500000
+   ],
+   "text_ids": []
+  },
+  "992": {
+   "caption": true,
+   "hash": "ea675c427fa1f278ea63a0c04239105f",
+   "photo_ids": [
+    148
+   ],
+   "prices": [
+    1100000,
+    22000
+   ],
+   "text_ids": []
+  },
+  "993": {
+   "caption": false,
+   "hash": "c200be494cbf418de8ce7a84e12c2ece",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    149
+   ]
+  },
+  "997": {
+   "caption": true,
+   "hash": "426b3a8dcecd09556b3dd1779e8b92bd",
+   "photo_ids": [
+    150
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "998": {
+   "caption": true,
+   "hash": "426b3a8dcecd09556b3dd1779e8b92bd",
+   "photo_ids": [
+    151
+   ],
+   "prices": [
+    79000,
+    948000
+   ],
+   "text_ids": []
+  },
+  "999": {
+   "caption": true,
+   "hash": "239c58aa7733c5c67fa401c6b0ee38a4",
+   "photo_ids": [
+    152
+   ],
+   "prices": [
+    99000,
+    1188000
    ],
    "text_ids": []
   }
