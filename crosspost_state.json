@@ -1,3 +1,17 @@
 {
- "bale": 1073
+ "bale": 1073,
+ "msgs": {
+  "1021": {
+   "caption": true,
+   "hash": "a7bce5d7a12023501cb4bebc49de0804",
+   "photo_ids": [
+    50
+   ],
+   "prices": [
+    42000,
+    504000
+   ],
+   "text_ids": []
+  }
+ }
 }
