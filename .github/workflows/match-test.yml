@@ -1,0 +1,22 @@
+name: match-test
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "تعداد پست‌های آخر کانال تو"
+        default: "300"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4 pillow imagehash numpy
+      - run: python match_test.py
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          COUNT: ${{ github.event.inputs.count }}
