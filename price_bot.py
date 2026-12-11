@@ -28,8 +28,9 @@ STATE_FILE = "bot_state.json"
 PHOTOS = 2
 BAG_WORDS = ["بگ", "ساک"]
 TLAGHI_WORDS = ["طلقی"]
-TLAGHI_MARKUP = 1.05
-GAP_BONUS = 1.10
+TLAGHI_MARKUP = 1.05      # بگ طلقی و جلو طلقی: مبدأ × ۱.۰۵
+EXTRA = 0.0               # حاشیه‌ی اضافه روی مبدأ هنگام بالا بردن قیمت (غیر بگ)، مثلاً 0.05
+BAG_LOWER_TOO = False     # True: بگ‌های گران‌تر از مبدأ را هم پایین بیاور
 MAX_CHANGE = 0.30
 MAX_EDITS_PER_RUN = 25
 TOL = 500
@@ -287,15 +288,24 @@ def kind_of(text):
     return "other"
 
 
-def target_prices(kind, p, src_now):
-    if kind == "bag":
-        return list(src_now)
-    if kind == "bag_t":
-        return [rnd(s * TLAGHI_MARKUP) for s in src_now]
-    gap = p["gap"]
-    if len(gap) != len(src_now) or any(g <= 0 for g in gap):
-        return None
-    return [rnd(s + g * GAP_BONUS) for s, g in zip(src_now, gap)]
+def plan(kind, ol, sl):
+    """قیمت‌های جدید: فقط قیمت‌های کمتر از مبدأ بالا می‌روند."""
+    res, changed = [], False
+    for a, s in zip(ol, sl):
+        if kind == "bag":
+            base = s
+        elif kind == "bag_t":
+            base = rnd(s * TLAGHI_MARKUP)
+        else:
+            base = rnd(s * (1 + EXTRA)) if EXTRA > 0 else s
+        low = a < base - TOL
+        high = kind != "other" and BAG_LOWER_TOO and a > base + TOL
+        if low or high:
+            res.append(base)
+            changed = True
+        else:
+            res.append(a)
+    return res, changed
 
 
 # ---------- جایگزینی قیمت در متن ----------
@@ -488,6 +498,54 @@ def make_pair(w, sid, srec, dist, st):
             "sent": False}
 
 
+# ---------- گزارش ----------
+def build_report(pairs, own_cur, sup_dec):
+    cnt = {}
+    for p in pairs.values():
+        cnt[p.get("state")] = cnt.get(p.get("state"), 0) + 1
+    unm, low, odd, bas = [], [], [], []
+    for k in sorted(pairs, key=int):
+        p = pairs[k]
+        link = f"https://t.me/{OWN}/{k}"
+        if p.get("state") == "unmatched":
+            unm.append(f"#{k} {p.get('title', '')} {p.get('price', '')}\n{link}")
+            continue
+        if p.get("state") != "approved":
+            continue
+        w = own_cur.get(k)
+        if not w:
+            continue
+        sid, srec = newest_src(p, sup_dec)
+        if not srec:
+            odd.append(f"#{k} {p['title']}: پست مبدأ در حافظه نیست\n{link}")
+            continue
+        n = len(p["src_p"])
+        ol = values(extract(w["text"]), p["basis"], n)
+        sl = values(srec["ex"], p["basis"], n)
+        if not ol or not sl:
+            odd.append(f"#{k} {p['title']}: قیمت خوانده نشد (نوع قیمت یا تعداد قیمت‌ها فرق کرده)\n{link}")
+            continue
+        if p["basis"] in ("first", "all"):
+            bas.append(f"#{k} {p['title']} (نوع مقایسه: {p['basis']})\n{link}")
+        r = [a / s for a, s in zip(ol, sl) if s]
+        if not r:
+            continue
+        line = f"#{k} {p['title']}\nتو: {fl(ol)} | مبدأ: {fl(sl)}\n{link}\nhttps://t.me/{SUP}/{sid}"
+        if min(r) < 1.0:
+            low.append("🔻 " + line)
+        elif max(r) > 1.8:
+            odd.append("⚠️ نسبت غیرعادی (جفت یا نوع قیمت را چک کن)\n" + line)
+    head_txt = ("گزارش جفت‌ها: " + " | ".join(f"{k}: {v}" for k, v in sorted(cnt.items()))
+                + f"\nقیمت تو کمتر از مبدأ: {len(low)} | مشکوک: {len(odd)}"
+                + f" | بدون جفت: {len(unm)} | مقایسه‌ی غیرقطعی: {len(bas)}")
+    parts = [head_txt]
+    for t, lst in (("🔻 قیمت کمتر از مبدأ", low), ("⚠️ مشکوک", odd),
+                   ("❓ بدون جفت", unm), ("مقایسه‌ی غیرقطعی (عدد/جین)", bas)):
+        if lst:
+            parts.append(f"{t} ({len(lst)}):\n\n" + "\n\n".join(lst[:30]))
+    return "\n\n".join(parts)
+
+
 # ---------- دستورها ----------
 def get_updates(offset):
     try:
@@ -518,6 +576,8 @@ def parse_cmd(text):
         return "on", (ns[0] if ns else None)
     if t.startswith("خاموش"):
         return "off", None
+    if t.startswith("گزارش"):
+        return "report", None
     if t.startswith("وضعیت"):
         return "status", None
     return None
@@ -653,6 +713,8 @@ def main():
         elif act == "off":
             state["live"] = False
             acks.append("🔴 ویرایش خودکار خاموش شد")
+        elif act == "report":
+            acks.append(build_report(pairs, own_cur, sup_dec))
         elif act == "status":
             cnt = {}
             for p in pairs.values():
@@ -726,7 +788,7 @@ def main():
                       f"منتظر تأیید شما {n_pending} | جفت پیدا نشد {n_unmatched} | "
                       f"جایگزین‌شده (نسخه‌ی جدیدتر دارد) {len(skip)}")
 
-    # --- اعمال قیمت‌ها ---
+    # --- اعمال قیمت‌ها: فقط قیمت‌های کمتر از مبدأ بالا می‌روند ---
     def note(key, sig):
         if MANUAL:
             return True
@@ -758,25 +820,14 @@ def main():
                 errs.append(f"❌ #{key} {p['title']}\nقیمت از متن پست یا مبدأ خوانده نشد\n{link}")
             continue
         kind = kind_of(w["text"])
-        if kind == "other":
-            if ol != p["own_p"]:
-                p["own_p"], p["src_p"] = ol, sl
-                p["gap"] = [a - b for a, b in zip(ol, sl)]
-                continue
-            if sl == p["src_p"]:
-                continue
-        target = target_prices(kind, p, sl)
-        if target is None:
-            if note(key, "gap"):
-                blocked.append(f"⛔ #{key} {p['title']}\nفاصله‌ی قیمت تو با مبدأ صفر یا منفی است، "
-                               f"خودکار عوض نمی‌شود.\nقیمت تو: {fl(ol)} | مبدأ: {fl(sl)}\n{link}")
-            continue
-        if all(abs(a - b) <= TOL for a, b in zip(ol, target)):
-            p["own_p"], p["src_p"] = ol, sl
+        target, changed = plan(kind, ol, sl)
+        p["own_p"], p["src_p"] = ol, sl
+        if not changed:
+            notified.pop(key, None)
             continue
         if p.get("ls") == target and ts - p.get("lt", 0) < 1800:
             continue
-        rel = max((abs(t - a) / a for a, t in zip(ol, target) if a > 0), default=0)
+        rel = max((abs(t - a) / a for a, t in zip(ol, target) if a > 0 and t != a), default=0)
         if rel > MAX_CHANGE and key not in state["force"]:
             if note(key, f"big{target}"):
                 blocked.append(f"⛔ #{key} {p['title']}\nتغییر {rel * 100:.0f}٪ است و خودکار اعمال نمی‌شود.\n"
@@ -805,7 +856,7 @@ def main():
             continue
         ok, err = edit_post(w, new_html)
         if ok:
-            p["own_p"], p["src_p"] = target, sl
+            p["own_p"] = target
             p["ls"], p["lt"] = target, ts
             state["force"].pop(key, None)
             notified.pop(key, None)
@@ -861,7 +912,7 @@ def main():
         send_long(f"⛔ نیاز به تصمیم تو ({len(blocked)})", blocked)
     if errs:
         send_long(f"❌ مشکل ({len(errs)})", errs)
-    if MANUAL and not (edits or props or blocked or errs or pend or unm or report):
+    if MANUAL and not (edits or props or blocked or errs or pend or unm or report or acks):
         tg("اجرا کامل شد؛ تغییر یا موردی برای گزارش نبود.")
 
     save_state(raw0, state)
