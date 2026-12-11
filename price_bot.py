@@ -29,21 +29,25 @@ PHOTOS = 2
 BAG_WORDS = ["بگ", "ساک"]
 TLAGHI_WORDS = ["طلقی"]
 TLAGHI_MARKUP = 1.05      # بگ طلقی و جلو طلقی: مبدأ × ۱.۰۵
-EXTRA = 0.0               # حاشیه‌ی اضافه روی مبدأ هنگام بالا بردن قیمت (غیر بگ)، مثلاً 0.05
+EXTRA = 0.0               # حاشیه‌ی اضافه روی مبدأ هنگام بالا بردن قیمت (غیر بگ)
 BAG_LOWER_TOO = False     # True: بگ‌های گران‌تر از مبدأ را هم پایین بیاور
 MAX_CHANGE = 0.30
 MAX_EDITS_PER_RUN = 25
 TOL = 500
-STRONG_P = 40
-COLOR_OK = 18
+STRONG_P = 40             # شباهت زیاد: فاصله‌ی شکل (از ۲۵۶)
+COLOR_OK = 18             # شباهت زیاد: فاصله‌ی رنگ (از ۲۵۵)
 NEAR = 6
-MAYBE_P = 90
-SUG_K = 3                 # تعداد پیشنهاد برای هر محصول بدون جفت
-UNM_SHOW = 40             # حداکثر تعداد محصول بدون جفت در هر پیام
+LOOSE_P = 110             # برای پیشنهاد دادن، تا این فاصله را هم نشان بده
+SUG_K = 3
+REVIEW_PER_RUN = 60 if MANUAL else 20
 SUP_FAST_PAGES = 10
 SUP_MAX_PAGES = 400
 DAYS_MARGIN = 45
 SUP_KEEP_DAYS = 260
+
+NEEDS = ("todo", "pending", "unmatched")
+WAITING = ("review", "await_reply")
+ACTIVE = ("approved", "todo", "pending", "unmatched", "review", "await_reply")
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -54,31 +58,33 @@ NUM = "0-9۰-۹٠-٩"
 TOK = re.compile(rf"[{NUM}]{{1,3}}(?:[/,٬][{NUM}]{{3}})+")
 UNIT_W = ("هر عدد", "هر یک", "هر تک")
 PACK_W = ("جین", "بسته", "پک", "کارتن")
+STOPW = set("""
+قیمت تومان بسته بندی بستهبندی تعداد عدد جین ابعاد جنس کد محصول ثبت سفارش استعلام موجودی
+تماس کانال تلگرام هنراول عمده سانتی متر سانتیمتر ارتفاع رنگ رنگبندی جور مدل کیفیت عالی
+""".split())
 TAGMAP = {"b": "b", "strong": "b", "i": "i", "em": "i", "u": "u", "s": "s",
           "del": "s", "strike": "s", "code": "code", "pre": "pre",
           "tg-spoiler": "tg-spoiler", "blockquote": "blockquote"}
 
-HELP_UNM = (
-    "راهنمای محصولات «جفت پیدا نشد»، برای هر مورد یکی از این‌ها را بنویس:\n\n"
-    "1) اگر محصول در کادولند هست: «جفت 757 7011»\n"
-    "عدد اول شماره‌ی پست تو و عدد دوم شماره‌ی پست کادولند است (عدد آخر لینک). "
-    "اگر ربات پیشنهادی داده و درست است، همان «دستور» آماده را بفرست.\n\n"
-    "2) اگر در کادولند نیست: «ندارد 757» یا چند شماره «ندارد 757 760» یا «ندارد همه». "
-    "قیمت این محصول‌ها دستی می‌ماند.\n\n"
-    "3) برای دیدن دوباره‌ی لیست: «لیست»\n\n"
-    "پیدا کردن پست کادولند: در کانال کادولند روی ذره‌بین بزن، اسم محصول را بنویس، "
-    "روی پست نگه دار و Copy Link را بزن.\n"
-    "راهنمای شکل و رنگ: شکل زیر ۴۰ و رنگ زیر ۱۸ یعنی احتمالاً عکس یکی است."
+INTRO = (
+    "از این به بعد هر محصول تو را با یک «جفت پیشنهادی» جدا می‌فرستم و زیرش سه دکمه هست:\n"
+    "✅ درست است ← جفت ثبت می‌شود\n"
+    "❌ نادرست ← روی همان پیام ریپلای کن و لینک درست کادولند را بفرست\n"
+    "🚫 در کادولند نیست ← قیمتش دستی می‌ماند\n"
+    "به جای دکمه‌ی ❌ می‌توانی مستقیم لینک را روی پیام ریپلای کنی یا بنویسی «نیست».\n"
+    "توجه: دکمه‌ها و ریپلای در اجرای بعدی ربات (حداکثر ۱۰ دقیقه) اثر می‌کنند. "
+    "برای سریع‌تر شدن Run workflow را بزن."
 )
 
 HELP_ALL = (
+    "دکمه‌ها: زیر هر جفت پیشنهادی ✅ / ❌ / 🚫 هست.\n"
+    "ریپلای: روی پیام جفت، لینک درست کادولند یا «نیست» را ریپلای کن.\n\n"
     "دستورها:\n"
-    "تایید همه | تایید 12 15  ← تأیید جفت‌های منتظر\n"
-    "رد 12  ← رد یک جفت\n"
     "جفت 757 7011  ← معرفی جفت (پست تو، پست کادولند)\n"
     "ندارد 757 | ندارد همه  ← محصول در کادولند نیست\n"
-    "لیست  ← دیدن دوباره‌ی لیست منتظر تأیید و بدون جفت\n"
-    "روشن | روشن 5 | خاموش  ← ویرایش خودکار قیمت (با سهمیه یا بدون آن)\n"
+    "رد 12  ← جفت تأییدشده را لغو کن\n"
+    "لیست  ← دوباره فرستادن موارد منتظر تأیید\n"
+    "روشن | روشن 5 | خاموش  ← ویرایش خودکار قیمت\n"
     "تایید قیمت 12  ← اجازه‌ی تغییر بیش از ۳۰٪ برای یک پست\n"
     "گزارش  ← چک‌اپ همه‌ی جفت‌ها\n"
     "وضعیت  ← خلاصه‌ی وضعیت"
@@ -95,6 +101,49 @@ def tg(text):
             timeout=30,
         )
         t = t[3500:]
+
+
+def tg_btn(text, keyboard):
+    try:
+        r = requests.post(
+            f"https://api.telegram.org/bot{BOT}/sendMessage",
+            data={"chat_id": CHAT, "text": text[:4000], "disable_web_page_preview": "true",
+                  "reply_markup": json.dumps(keyboard)},
+            timeout=30,
+        )
+        js = r.json()
+        if js.get("ok"):
+            return js["result"]["message_id"]
+    except Exception:
+        pass
+    return None
+
+
+def edit_msg(mid, text, keyboard=None):
+    data = {"chat_id": CHAT, "message_id": mid, "text": text[:4000],
+            "disable_web_page_preview": "true",
+            "reply_markup": json.dumps(keyboard if keyboard else {"inline_keyboard": []})}
+    try:
+        requests.post(f"https://api.telegram.org/bot{BOT}/editMessageText", data=data, timeout=30)
+    except Exception:
+        pass
+
+
+def answer_cb(cid, text):
+    try:
+        requests.post(f"https://api.telegram.org/bot{BOT}/answerCallbackQuery",
+                      data={"callback_query_id": cid, "text": text[:150]}, timeout=15)
+    except Exception:
+        pass
+
+
+def kb(key, with_ok=True):
+    rows = []
+    if with_ok:
+        rows.append([{"text": "✅ درست است", "callback_data": f"ok:{key}"},
+                     {"text": "❌ نادرست", "callback_data": f"no:{key}"}])
+    rows.append([{"text": "🚫 در کادولند نیست", "callback_data": f"none:{key}"}])
+    return {"inline_keyboard": rows}
 
 
 def send_long(header, items):
@@ -226,7 +275,6 @@ def crawl(channel, stop, max_pages):
 
 
 def fetch_widget(channel, mid):
-    """یک پست مشخص را از کانال می‌گیرد (شماره‌ی عکس‌های آلبوم هم قبول است)."""
     r = get(f"https://t.me/s/{channel}/{mid}")
     if not r:
         return None
@@ -302,6 +350,14 @@ def nums(t):
     return set(re.findall(r"\d+", t))
 
 
+def toks(text):
+    t = text.translate(DIGITS).replace("_", " ").lower()
+    t = PRICE_RE.sub(" ", t)
+    t = re.sub(r"https?://\S+|@\w+|09\d{9}", " ", t)
+    return sorted(set(w for w in re.findall(r"[a-zآ-ی0-9]+", t)
+                      if len(w) > 1 and w not in STOPW))
+
+
 def jac(a, b):
     a, b = set(a), set(b)
     if not a or not b:
@@ -359,7 +415,7 @@ def fmt_like(tok, value):
 
 
 def find_tokens(parts):
-    toks, lines = [], [""]
+    toks_, lines = [], [""]
     for pi, p in enumerate(parts):
         if pi % 2 == 1:
             continue
@@ -369,19 +425,19 @@ def find_tokens(parts):
                 lines.append("")
                 pos += 1
             for m in TOK.finditer(seg):
-                toks.append((len(lines) - 1, pi, pos + m.start(), pos + m.end(), m.group(0)))
+                toks_.append((len(lines) - 1, pi, pos + m.start(), pos + m.end(), m.group(0)))
             lines[-1] += seg
             pos += len(seg)
-    return toks, lines
+    return toks_, lines
 
 
 def apply_prices(html_text, basis, new_vals, new_pack=None):
     parts = re.split(r"(<[^>]+>)", html_text)
-    toks, lines = find_tokens(parts)
-    if not toks:
+    tk, lines = find_tokens(parts)
+    if not tk:
         return None, False
     by_line = {}
-    for t in toks:
+    for t in tk:
         by_line.setdefault(t[0], []).append(t)
     unit_t = pack_t = None
     for ln in sorted(by_line):
@@ -403,11 +459,11 @@ def apply_prices(html_text, basis, new_vals, new_pack=None):
             return None, False
         targets.append((pack_t, new_vals[0]))
     elif basis == "all":
-        if len(toks) != len(new_vals):
+        if len(tk) != len(new_vals):
             return None, False
-        targets = list(zip(toks, new_vals))
+        targets = list(zip(tk, new_vals))
     else:
-        targets = [(toks[0], new_vals[0])]
+        targets = [(tk[0], new_vals[0])]
     pack_left = pack_t is not None and pack_t not in [t for t, _ in targets]
     for (ln, pi, s, e, tok), val in sorted(targets, key=lambda x: (x[0][1], x[0][2]), reverse=True):
         parts[pi] = parts[pi][:s] + fmt_like(tok, int(val)) + parts[pi][e:]
@@ -447,8 +503,11 @@ def img_hash(url):
             if r.status_code == 200 and r.content:
                 im = Image.open(io.BytesIO(r.content)).convert("RGB")
                 ph = int(str(imagehash.phash(im, hash_size=16)), 16)
+                w_, h_ = im.size
+                cr = im.crop((int(w_ * 0.1), int(h_ * 0.1), int(w_ * 0.9), int(h_ * 0.9)))
+                pc = int(str(imagehash.phash(cr, hash_size=16)), 16)
                 th = np.asarray(im.resize((6, 6), Image.BILINEAR), dtype=np.int16).reshape(-1)
-                return (ph, th)
+                return (ph, th, pc)
         except Exception:
             pass
         time.sleep(1)
@@ -456,11 +515,14 @@ def img_hash(url):
 
 
 def enc(h):
-    return [format(h[0], "064x"), h[1].astype(np.uint8).tobytes().hex()]
+    return [format(h[0], "064x"), h[1].astype(np.uint8).tobytes().hex(), format(h[2], "064x")]
 
 
 def dec(e):
-    return (int(e[0], 16), np.frombuffer(bytes.fromhex(e[1]), dtype=np.uint8).astype(np.int16))
+    ph = int(e[0], 16)
+    th = np.frombuffer(bytes.fromhex(e[1]), dtype=np.uint8).astype(np.int16)
+    pc = int(e[2], 16) if len(e) > 2 else None
+    return (ph, th, pc)
 
 
 def hd(a, b):
@@ -472,6 +534,8 @@ def best_pair(h1, h2):
     for a in h1:
         for b in h2:
             d = hd(a[0], b[0])
+            if a[2] is not None and b[2] is not None:
+                d = min(d, hd(a[2], b[2]))
             if best is None or d < best[0]:
                 best = (d, a, b)
     if best is None:
@@ -490,11 +554,17 @@ def hash_posts(posts):
 
 
 def to_dec(v):
-    return {"h": [dec(e) for e in v["h"]], "ex": v["ex"], "ti": v["ti"], "n": set(v["n"])}
+    return {"h": [dec(e) for e in v["h"]], "ex": v["ex"], "ti": v["ti"],
+            "n": set(v["n"]), "w": v.get("w", [])}
+
+
+def sup_record(w, ex, hs):
+    return {"d": (w["date"] or datetime.now(timezone.utc)).isoformat(), "ex": ex,
+            "ti": title(w["text"]), "n": sorted(nums(w["text"])), "w": toks(w["text"]),
+            "h": [enc(x) for x in hs], "v": 2}
 
 
 def fetch_sup_post(mid, cache):
-    """یک پست مشخص کادولند را می‌گیرد و در حافظه می‌گذارد."""
     w = fetch_widget(SUP, mid)
     if not w:
         return None
@@ -504,36 +574,26 @@ def fetch_sup_post(mid, cache):
     hs = hash_posts([w]).get(w["id"])
     if not hs:
         return None
-    cache[str(w["id"])] = {
-        "d": (w["date"] or datetime.now(timezone.utc)).isoformat(), "ex": ex,
-        "ti": title(w["text"]), "n": sorted(nums(w["text"])), "h": [enc(x) for x in hs]}
+    cache[str(w["id"])] = sup_record(w, ex, hs)
     return w["id"]
 
 
-def find_match(oh, sup_dec):
-    cands = []
-    for sid, rec in sup_dec.items():
-        bp = best_pair(oh, rec["h"])
-        if bp and bp[0] <= MAYBE_P:
-            cands.append((bp[0], bp[1], sid))
-    cands.sort()
-    conf = [c for c in cands if c[0] <= STRONG_P and c[1] <= COLOR_OK]
-    if not conf:
-        return None, (cands[0] if cands else None)
-    best_p = min(c[0] for c in conf)
-    near = [c for c in conf if c[0] <= best_p + NEAR]
-    return (max(near, key=lambda c: c[2]), near), (cands[0] if cands else None)
-
-
-def suggest(w, sup_dec, k=SUG_K):
-    hs = hash_posts([w]).get(w["id"])
-    if not hs:
-        return []
+def rank(hs, wset, nset, sup_dec, k=SUG_K):
     out = []
     for sid, rec in sup_dec.items():
         bp = best_pair(hs, rec["h"])
-        if bp:
-            out.append((bp[0], bp[1], sid))
+        if not bp or bp[0] > LOOSE_P:
+            continue
+        d, c = bp
+        score = d + 0.5 * c
+        j = jac(nset, rec["n"])
+        if j is not None and j < 0.34:
+            score += 10
+        sw = rec.get("w")
+        if sw and wset:
+            a, b = set(wset), set(sw)
+            score -= 12 * len(a & b) / len(a | b)
+        out.append((score, d, c, sid))
     out.sort()
     return out[:k]
 
@@ -568,39 +628,7 @@ def make_pair(w, sid, srec, dist, st):
     return {"src": sid, "basis": basis, "state": st, "title": title(w["text"]),
             "sh": srec["h"][:2], "own_p": ol, "src_p": sl,
             "gap": [a - b for a, b in zip(ol, sl)], "dist": [dist[0], round(dist[1], 1)],
-            "sent": False}
-
-
-# ---------- محصولات بدون جفت ----------
-def unmatched_msgs(keys, pairs, own_cur, sup_dec):
-    out = []
-    for k in keys[:UNM_SHOW]:
-        p = pairs[k]
-        link = f"https://t.me/{OWN}/{k}"
-        head_txt = f"#{k} | {p.get('title', '')} | قیمت تو: {p.get('price', '')}"
-        w = own_cur.get(k) or fetch_widget(OWN, int(k))
-        if not w or not w["photos"]:
-            out.append(f"{head_txt}\nعکس این پست خوانده نشد.\n"
-                       f"اگر در کادولند هست: جفت {k} شماره_پست_کادولند\n"
-                       f"اگر نیست: ندارد {k}\n{link}")
-            continue
-        sug = suggest(w, sup_dec)
-        lines = [head_txt]
-        if not sug:
-            lines.append("هیچ عکس نزدیکی در کادولند پیدا نشد.")
-        else:
-            if sug[0][0] > 70:
-                lines.append("عکس شبیهی نیست؛ احتمالاً این محصول در کادولند نیست. نزدیک‌ترین‌ها:")
-            else:
-                lines.append("نزدیک‌ترین‌ها (اگر یکی درست است، دستورش را بفرست):")
-            for d, c, sid in sug:
-                ex = sup_dec[sid]["ex"]["all"][:3]
-                lines.append(f"• مبدأ {sid} | قیمت {fl(ex)} | شکل {d} رنگ {c:.0f}\n"
-                             f"  دستور: جفت {k} {sid}\n  https://t.me/{SUP}/{sid}")
-        lines.append(f"اگر در کادولند نیست: ندارد {k}")
-        lines.append(link)
-        out.append("\n".join(lines))
-    return out
+            "sent": True}
 
 
 # ---------- گزارش ----------
@@ -612,8 +640,8 @@ def build_report(pairs, own_cur, sup_dec):
     for k in sorted(pairs, key=int):
         p = pairs[k]
         link = f"https://t.me/{OWN}/{k}"
-        if p.get("state") == "unmatched":
-            unm.append(f"#{k} {p.get('title', '')} {p.get('price', '')}\n{link}")
+        if p.get("state") in NEEDS + WAITING:
+            unm.append(f"#{k} {p.get('title', '')}\n{link}")
             continue
         if p.get("state") != "approved":
             continue
@@ -642,14 +670,40 @@ def build_report(pairs, own_cur, sup_dec):
             odd.append("⚠️ نسبت غیرعادی (جفت یا نوع قیمت را چک کن)\n" + line)
     head_txt = ("گزارش جفت‌ها: " + " | ".join(f"{k}: {v}" for k, v in sorted(cnt.items()))
                 + f"\nقیمت تو کمتر از مبدأ: {len(low)} | مشکوک: {len(odd)}"
-                + f" | بدون جفت: {len(unm)} | مقایسه‌ی غیرقطعی: {len(bas)}")
+                + f" | منتظر تعیین جفت: {len(unm)} | مقایسه‌ی غیرقطعی: {len(bas)}")
     parts = [head_txt]
     for t, lst in (("🔻 قیمت کمتر از مبدأ", low), ("⚠️ مشکوک", odd),
-                   ("❓ بدون جفت (برای دیدن پیشنهادها بنویس: لیست)", unm),
+                   ("❓ منتظر تعیین جفت (برای دیدن دوباره‌ی پیام‌ها بنویس: لیست)", unm),
                    ("مقایسه‌ی غیرقطعی (عدد/جین)", bas)):
         if lst:
             parts.append(f"{t} ({len(lst)}):\n\n" + "\n\n".join(lst[:30]))
     return "\n\n".join(parts)
+
+
+# ---------- پیام جفت پیشنهادی ----------
+def review_text(k, w, cands, sup_dec):
+    o = extract(w["text"])
+    lines = [f"🔎 جفت پیشنهادی #{k}", title(w["text"]),
+             f"قیمت تو: {fl(o['all'][:3]) or '—'}"]
+    if not cands:
+        lines.append("\nمعادل عکسی در کادولند پیدا نشد.")
+        lines.append(f"هنراول: https://t.me/{OWN}/{k}")
+        lines.append("\nاگر در کادولند هست، لینکش را روی همین پیام ریپلای کن. "
+                     "اگر نیست، دکمه‌ی پایین را بزن یا بنویس «نیست».")
+        return "\n".join(lines)
+    score, d, c, sid = cands[0]
+    strong = d <= STRONG_P and c <= COLOR_OK
+    ex = sup_dec[sid]["ex"]["all"][:3]
+    lines.append(f"قیمت کادولند: {fl(ex) or '—'}")
+    lines.append(f"\nهنراول: https://t.me/{OWN}/{k}")
+    lines.append(f"کادولند: https://t.me/{SUP}/{sid}")
+    lines.append(("شباهت عکس: زیاد" if strong else "شباهت عکس: کم (احتمالاً در کادولند نیست)")
+                 + f" (شکل {d} رنگ {c:.0f})")
+    if len(cands) > 1:
+        lines.append("گزینه‌های بعدی: " + " | ".join(f"https://t.me/{SUP}/{x[3]}" for x in cands[1:]))
+    lines.append("\nدرست است؟ دکمه را بزن. اگر نادرست است، لینک درست کادولند را روی همین پیام "
+                 "ریپلای کن یا بنویس «نیست».")
+    return "\n".join(lines)
 
 
 # ---------- دستورها ----------
@@ -658,7 +712,7 @@ def get_updates(offset):
         r = requests.get(
             f"https://api.telegram.org/bot{BOT}/getUpdates",
             params={"offset": offset, "timeout": 0,
-                    "allowed_updates": json.dumps(["message"])},
+                    "allowed_updates": json.dumps(["message", "callback_query"])},
             timeout=30,
         )
         return r.json().get("result", []) if r.status_code == 200 else []
@@ -678,10 +732,8 @@ def parse_cmd(text):
         return "nopair", ("all" if "همه" in t else ns)
     if t.startswith("تایید قیمت"):
         return "force", ns
-    if t.startswith("تایید"):
-        return "approve", ("all" if "همه" in t else ns)
     if t.startswith("رد"):
-        return "reject", ("all" if "همه" in t else ns)
+        return "reject", ns
     if t.startswith("جفت"):
         return "pair", ns
     if t.startswith("روشن"):
@@ -695,23 +747,12 @@ def parse_cmd(text):
     return None
 
 
-def resolve_key(k, pairs, own_by_any):
-    k = str(k)
-    if k in pairs:
-        return k
-    w = own_by_any.get(k)
-    if w and str(w["id"]) in pairs:
-        return str(w["id"])
-    return None
-
-
-def main():
+def run(state):
     now = datetime.now(timezone.utc)
-    raw0, state = load_state()
     for k, v in (("offset", 0), ("live", False), ("budget", None), ("pairs", {}),
-                 ("sup", {}), ("force", {}), ("notified", {})):
+                 ("sup", {}), ("force", {}), ("notified", {}), ("msgmap", {})):
         state.setdefault(k, v)
-    pairs, cache, notified = state["pairs"], state["sup"], state["notified"]
+    pairs, cache, notified, msgmap = state["pairs"], state["sup"], state["notified"], state["msgmap"]
     first_run = "own_seen" not in state
 
     # --- خواندن کانال خودت ---
@@ -721,8 +762,7 @@ def main():
     if first_run:
         stop = lambda f, ws: sum(1 for w in f.values() if own_valid(w)) >= COUNT + 10
     else:
-        need = [int(k) for k, p in pairs.items()
-                if p.get("state") in ("approved", "pending", "unmatched")]
+        need = [int(k) for k, p in pairs.items() if p.get("state") in ACTIVE]
         low = min(need + [state["own_seen"]])
         stop = lambda f, ws: min(min(w["ids"]) for w in ws) <= low
     own_raw = crawl(OWN, stop, 150)
@@ -757,22 +797,21 @@ def main():
         if not w["photos"] or not ex["all"]:
             continue
         rec = cache.get(str(w["id"]))
-        if rec and rec.get("h"):
+        if rec and rec.get("h") and rec.get("v") == 2:
             rec["ex"] = ex
             rec["ti"] = title(w["text"])
             rec["n"] = sorted(nums(w["text"]))
+            rec["w"] = toks(w["text"])
             if w["date"]:
                 rec["d"] = w["date"].isoformat()
         else:
             new_list.append((w, ex))
     if new_list:
-        hs = hash_posts([w for w, _ in new_list])
+        hs_all = hash_posts([w for w, _ in new_list])
         for w, ex in new_list:
-            h = hs.get(w["id"])
+            h = hs_all.get(w["id"])
             if h:
-                cache[str(w["id"])] = {"d": (w["date"] or now).isoformat(), "ex": ex,
-                                       "ti": title(w["text"]), "n": sorted(nums(w["text"])),
-                                       "h": [enc(x) for x in h]}
+                cache[str(w["id"])] = sup_record(w, ex, h)
     limit = (now - timedelta(days=SUP_KEEP_DAYS)).isoformat()
     for k in [k for k, v in cache.items() if v.get("d", "") < limit]:
         del cache[k]
@@ -783,84 +822,150 @@ def main():
     acks = []
     show_list = False
 
-    # --- دستورهای تو در تلگرام ---
+    def make_final(a, b):
+        w = own_by_any.get(str(a)) or fetch_widget(OWN, int(a))
+        if not w:
+            return None, f"پست {a} در کانال تو پیدا نشد."
+        own_cur[str(w["id"])] = w
+        own_by_any[str(a)] = w
+        sid = int(b)
+        srec = cache.get(str(sid))
+        if not srec or not srec.get("h"):
+            got = fetch_sup_post(sid, cache)
+            if not got:
+                return None, (f"پست کادولند {b} پیدا نشد یا عکس یا قیمت ندارد "
+                              "(عدد آخر لینک پست را بفرست).")
+            sid = got
+            srec = cache[str(sid)]
+        sup_dec[sid] = to_dec(srec)
+        hs = hash_posts([w]).get(w["id"]) or []
+        dist = best_pair(hs, sup_dec[sid]["h"]) if hs else None
+        p = make_pair(w, sid, srec, dist or (0, 0), "approved")
+        if not p:
+            return None, ("قیمت دو پست قابل مقایسه نیست (مثلاً یکی قیمت هر عدد دارد و دیگری "
+                          "فقط قیمت جین). فعلاً دستی عوضش کن.")
+        old = pairs.get(str(w["id"]), {})
+        p["msg"] = old.get("msg")
+        pairs[str(w["id"])] = p
+        return p, None
+
+    def prices_line(p):
+        s = f"قیمت تو: {fl(p['own_p'])} | مبدأ: {fl(p['src_p'])}"
+        try:
+            if any(s_ and (a_ / s_ > 2.5 or a_ / s_ < 0.4) for a_, s_ in zip(p["own_p"], p["src_p"])):
+                s += "\n⚠️ نسبت قیمت‌ها غیرعادی است؛ مطمئنی جفت درست است؟"
+        except Exception:
+            pass
+        return s
+
+    def handle_cb(cq):
+        msg = cq.get("message") or {}
+        if str((msg.get("chat") or {}).get("id")) != CHAT:
+            return
+        data = cq.get("data") or ""
+        mid = msg.get("message_id")
+        old_text = msg.get("text") or ""
+        if ":" not in data:
+            return
+        act, k = data.split(":", 1)
+        p = pairs.get(k)
+        cid = cq.get("id")
+        if not p or p.get("state") not in WAITING + NEEDS:
+            answer_cb(cid, "قبلاً تعیین تکلیف شده")
+            return
+        if act == "ok":
+            cand = p.get("cand")
+            if not cand:
+                answer_cb(cid, "پیشنهادی برای تأیید نبود")
+                return
+            newp, err = make_final(k, cand)
+            if newp is None:
+                p["state"] = "await_reply"
+                edit_msg(mid, old_text + "\n\n⚠️ " + err + "\nلینک درست کادولند را روی همین پیام "
+                         "ریپلای کن یا بنویس نیست.", kb(k, False))
+                answer_cb(cid, "مشکل: " + err[:80])
+            else:
+                newp["msg"] = mid
+                edit_msg(mid, old_text + "\n\n✅ جفت تأیید شد.\n" + prices_line(newp))
+                answer_cb(cid, "ثبت شد")
+        elif act == "no":
+            p["state"] = "await_reply"
+            edit_msg(mid, old_text + "\n\n❌ نادرست. لینک درست کادولند را روی همین پیام ریپلای "
+                     "کن، یا بنویس «نیست».", kb(k, False))
+            answer_cb(cid, "لینک درست را ریپلای کن")
+        elif act == "none":
+            p["state"] = "nopair"
+            edit_msg(mid, old_text + "\n\n🚫 در کادولند نیست (ثبت شد، قیمت دستی می‌ماند).")
+            answer_cb(cid, "ثبت شد")
+
+    # --- دکمه‌ها، ریپلای‌ها و دستورهای تو ---
     for u in get_updates(state["offset"]):
         state["offset"] = max(state["offset"], u["update_id"] + 1)
+        cq = u.get("callback_query")
+        if cq:
+            handle_cb(cq)
+            continue
         m = u.get("message") or {}
         if str((m.get("chat") or {}).get("id")) != CHAT:
             continue
-        cmd = parse_cmd(m.get("text") or "")
+        txt = m.get("text") or ""
+        rm = m.get("reply_to_message")
+        if rm and msgmap.get(str(rm.get("message_id"))):
+            k = msgmap[str(rm["message_id"])]
+            t = txt.translate(DIGITS)
+            if re.search(r"نیست|ندارد|نداره|ندارم", t):
+                if k in pairs:
+                    pairs[k]["state"] = "nopair"
+                acks.append(f"✅ #{k}: در کادولند نیست (ثبت شد، قیمت دستی می‌ماند).")
+            else:
+                nn = [int(x) for x in re.findall(r"\d+", t) if len(x) >= 3]
+                if not nn:
+                    acks.append("لینک یا شماره‌ی پست کادولند را روی پیام ریپلای کن، یا بنویس نیست.")
+                else:
+                    newp, err = make_final(k, nn[-1])
+                    if newp is None:
+                        acks.append(f"❌ #{k}: {err}")
+                    else:
+                        acks.append(f"✅ جفت ثبت شد: #{k} ← کادولند {newp['src']}\n{prices_line(newp)}")
+            continue
+        cmd = parse_cmd(txt)
         if not cmd:
             continue
         act, arg = cmd
-        if act in ("approve", "reject"):
-            if arg == "all":
-                keys = [k for k, p in pairs.items() if p.get("state") == "pending"]
-            else:
-                keys = [resolve_key(n, pairs, own_by_any) or str(n) for n in arg]
+        if act == "reject":
             okc, bad = 0, []
-            for k in keys:
-                p = pairs.get(k)
-                if p and p.get("state") in ("pending", "approved", "rejected"):
-                    p["state"] = "approved" if act == "approve" else "rejected"
+            for n in arg:
+                p = pairs.get(str(n))
+                if p and p.get("state") in ("approved", "rejected"):
+                    p["state"] = "rejected"
                     okc += 1
                 else:
-                    bad.append(k)
-            acks.append(("✅ تأیید شد: " if act == "approve" else "🚫 رد شد: ") + str(okc)
-                        + (f"\nپیدا نشد: {' '.join(bad)}" if bad else ""))
+                    bad.append(str(n))
+            acks.append(f"🚫 جفت لغو شد: {okc}" + (f"\nپیدا نشد: {' '.join(bad)}" if bad else ""))
         elif act == "nopair":
             if arg == "all":
-                keys = [k for k, p in pairs.items() if p.get("state") == "unmatched"]
+                keys = [k for k, p in pairs.items() if p.get("state") in NEEDS + WAITING]
             else:
-                keys = [resolve_key(n, pairs, own_by_any) or str(n) for n in arg]
+                keys = [str(n) for n in arg]
             okc, bad = 0, []
             for k in keys:
                 p = pairs.get(k)
-                if p and p.get("state") in ("unmatched", "nopair"):
+                if p and p.get("state") in NEEDS + WAITING + ("nopair",):
                     p["state"] = "nopair"
                     okc += 1
                 else:
                     bad.append(k)
-            acks.append(f"✅ {okc} محصول «بدون جفت» ثبت شد؛ قیمتشان دستی می‌ماند و دیگر گزارش نمی‌شوند."
+            acks.append(f"✅ {okc} محصول «بدون جفت» ثبت شد؛ قیمتشان دستی می‌ماند."
                         + (f"\nپیدا نشد یا در وضعیت دیگری است: {' '.join(bad)}" if bad else ""))
         elif act == "pair":
             if len(arg) < 2:
                 acks.append("فرمت درست: جفت شماره_پست_تو شماره_پست_کادولند\nمثال: جفت 757 7011")
                 continue
-            a, b = arg[0], arg[1]
-            w = own_by_any.get(str(a)) or fetch_widget(OWN, a)
-            if not w:
-                acks.append(f"پست {a} در کانال تو پیدا نشد. شماره را دوباره چک کن.")
-                continue
-            own_cur[str(w["id"])] = w
-            own_by_any[str(a)] = w
-            srec, sid = cache.get(str(b)), b
-            if not srec or not srec.get("h"):
-                sid = fetch_sup_post(b, cache)
-                srec = cache.get(str(sid)) if sid else None
-                if srec:
-                    sup_dec[int(sid)] = to_dec(srec)
-            if not srec:
-                acks.append(f"پست کادولند {b} پیدا نشد یا عکس یا قیمت ندارد. "
-                            "شماره را دوباره چک کن (عدد آخر لینک پست).")
-                continue
-            p = make_pair(w, sid, srec, (0, 0), "approved")
-            if not p:
-                acks.append(f"جفت {a} ← {b}: قیمت دو پست قابل مقایسه نیست "
-                            "(مثلاً یکی قیمت هر عدد دارد و دیگری فقط قیمت جین).")
-                continue
-            p["sent"] = True
-            pairs[str(w["id"])] = p
-            msg = (f"✅ جفت ثبت شد: #{w['id']} ← کادولند {sid}\n"
-                   f"قیمت تو: {fl(p['own_p'])} | مبدأ: {fl(p['src_p'])}\n"
-                   "(اگر قیمت تو کمتر از مبدأ باشد، ربات بالایش می‌برد. "
-                   "برابر یا بالاتر باشد دست نمی‌زند.)")
-            try:
-                if any(s and (a_ / s > 2.5 or a_ / s < 0.4) for a_, s in zip(p["own_p"], p["src_p"])):
-                    msg += "\n⚠️ نسبت قیمت‌ها غیرعادی است؛ مطمئنی همین جفت درست است؟"
-            except Exception:
-                pass
-            acks.append(msg)
+            newp, err = make_final(arg[0], arg[1])
+            if newp is None:
+                acks.append(f"❌ {err}")
+            else:
+                acks.append(f"✅ جفت ثبت شد: #{arg[0]} ← کادولند {newp['src']}\n{prices_line(newp)}")
         elif act == "force":
             for n in arg:
                 state["force"][str(n)] = True
@@ -868,8 +973,7 @@ def main():
         elif act == "on":
             state["live"] = True
             state["budget"] = arg
-            acks.append("🟢 ویرایش خودکار روشن شد"
-                        + (f" (فقط {arg} ویرایش)" if arg else ""))
+            acks.append("🟢 ویرایش خودکار روشن شد" + (f" (فقط {arg} ویرایش)" if arg else ""))
         elif act == "off":
             state["live"] = False
             acks.append("🔴 ویرایش خودکار خاموش شد")
@@ -887,7 +991,7 @@ def main():
                         f" | سهمیه: {state['budget'] if state['budget'] is not None else 'نامحدود'}\n"
                         + " | ".join(f"{k}: {v}" for k, v in sorted(cnt.items())))
 
-    # --- جفت‌سازی پست‌های جدید ---
+    # --- پست‌های جدید ---
     report = []
     if todo:
         oh = hash_posts(todo)
@@ -901,52 +1005,17 @@ def main():
                     if bp and bp[0] <= STRONG_P and bp[1] <= COLOR_OK:
                         skip.add(w["id"])
                         break
-        auto_bags = n_pending = n_unmatched = 0
+        n_new = 0
         for w in todo:
             key = str(w["id"])
             if w["id"] in skip:
                 pairs[key] = {"state": "superseded", "sent": True}
                 continue
-            ti = title(w["text"])
-            o = extract(w["text"])
-            if not oh.get(w["id"]):
-                pairs[key] = {"state": "unmatched", "title": ti, "price": fl(o["all"][:3]),
-                              "sent": False}
-                n_unmatched += 1
-                continue
-            found, nearest = find_match(oh[w["id"]], sup_dec)
-            if not found:
-                pairs[key] = {"state": "unmatched", "title": ti, "price": fl(o["all"][:3]),
-                              "sent": False}
-                n_unmatched += 1
-                continue
-            chosen, near = found
-            sid = chosen[2]
-            p = make_pair(w, sid, cache[str(sid)], (chosen[0], chosen[1]), "pending")
-            if not p:
-                pairs[key] = {"state": "unmatched", "title": ti, "price": fl(o["all"][:3]),
-                              "sent": False}
-                n_unmatched += 1
-                continue
-            j = jac(nums(w["text"]), sup_dec[sid]["n"])
-            warn = "\n⚠️ اعداد متن (ابعاد و ...) فرق دارد" if j is not None and j < 0.34 else ""
-            others = f"\n(نسخه‌های دیگر مبدأ: {len(near) - 1})" if len(near) > 1 else ""
-            ratio = p["own_p"][0] / p["src_p"][0] if p["src_p"][0] else 0
-            p["info"] = (f"#{key} | {ti}\nقیمت تو: {fl(p['own_p'])} | مبدأ: {fl(p['src_p'])}"
-                         f" | نسبت {ratio:.2f}\nتو: https://t.me/{OWN}/{key}\n"
-                         f"مبدأ: https://t.me/{SUP}/{sid}\n"
-                         f"(شکل {chosen[0]} رنگ {chosen[1]:.0f}){warn}{others}")
-            if kind_of(w["text"]) != "other" and j is not None and j >= 0.34:
-                p["state"] = "approved"
-                auto_bags += 1
-            else:
-                n_pending += 1
-            pairs[key] = p
+            pairs[key] = {"state": "todo", "title": title(w["text"])}
+            n_new += 1
         if valid_own:
             state["own_seen"] = max(w["id"] for w in valid_own)
-        report.append(f"بررسی {len(todo)} پست: بگ جفت‌شده‌ی خودکار {auto_bags} | "
-                      f"منتظر تأیید شما {n_pending} | جفت پیدا نشد {n_unmatched} | "
-                      f"جایگزین‌شده (نسخه‌ی جدیدتر دارد) {len(skip)}")
+        report.append(f"{n_new} پست جدید برای تعیین جفت | جایگزین‌شده (نسخه‌ی جدیدتر دارد): {len(skip)}")
 
     # --- اعمال قیمت‌ها: فقط قیمت‌های کمتر از مبدأ بالا می‌روند ---
     def note(key, sig):
@@ -1035,41 +1104,10 @@ def main():
         acks.append("🔴 سهمیه‌ی ویرایش تمام شد و ویرایش خودکار خاموش شد.")
 
     # --- ارسال گزارش‌ها ---
-    show_all = MANUAL or show_list
     for a in acks:
         tg(a)
     for r in report:
         tg(r)
-    pend = [(k, p) for k, p in pairs.items()
-            if p.get("state") == "pending" and (not p.get("sent") or show_all)]
-    if pend:
-        send_long(f"🔶 جفت‌های منتظر تأیید ({len(pend)})",
-                  [p["info"] for k, p in sorted(pend, key=lambda x: int(x[0]))])
-        for k, p in pend:
-            p["sent"] = True
-        tg("برای تأیید بنویس:\nتایید همه\nیا: تایید 12 15\nبرای رد: رد 12\n"
-           "اگر جفت اشتباه است و جفت درست را می‌دانی: جفت 12 7011\n"
-           "اگر در کادولند نیست: ندارد 12\n(راهنمای کامل: راهنما)")
-    unm_keys = sorted([k for k, p in pairs.items()
-                       if p.get("state") == "unmatched" and (not p.get("sent") or show_all)],
-                      key=int)
-    if unm_keys:
-        shown = unm_keys[:UNM_SHOW]
-        send_long(f"❓ جفت پیدا نشد ({len(unm_keys)})",
-                  unmatched_msgs(unm_keys, pairs, own_cur, sup_dec))
-        for k in shown:
-            pairs[k]["sent"] = True
-        if len(unm_keys) > len(shown):
-            tg(f"{len(unm_keys) - len(shown)} مورد دیگر هم هست. بعد از تعیین تکلیف این‌ها بنویس: لیست")
-        tg(HELP_UNM)
-    abag = [(k, p) for k, p in pairs.items()
-            if p.get("state") == "approved" and not p.get("sent")]
-    if abag:
-        send_long(f"✅ جفت‌های خودکار بگ ({len(abag)}) (اگر جایی غلط است بنویس: رد شماره)",
-                  [f"#{k} {p['title']} ← https://t.me/{SUP}/{p['src']}"
-                   for k, p in sorted(abag, key=lambda x: int(x[0]))])
-        for k, p in abag:
-            p["sent"] = True
     if edits:
         send_long(f"✏️ قیمت در کانال عوض شد ({len(edits)})", edits)
     if props:
@@ -1078,10 +1116,61 @@ def main():
         send_long(f"⛔ نیاز به تصمیم تو ({len(blocked)})", blocked)
     if errs:
         send_long(f"❌ مشکل ({len(errs)})", errs)
-    if MANUAL and not (edits or props or blocked or errs or pend or unm_keys or report or acks):
+
+    # --- پیام‌های «جفت پیشنهادی» با دکمه ---
+    if show_list:
+        for k, p in pairs.items():
+            if p.get("state") in WAITING:
+                p["state"] = "todo"
+                p["msg"] = None
+    queue = sorted([k for k, p in pairs.items()
+                    if p.get("state") in NEEDS and not p.get("msg")], key=int)
+    sent_n = 0
+    if queue and not state.get("intro"):
+        tg(INTRO)
+        state["intro"] = True
+    for k in queue[:REVIEW_PER_RUN]:
+        p = pairs[k]
+        w = own_cur.get(k) or fetch_widget(OWN, int(k))
+        if not w or not w["photos"]:
+            p["state"] = "gone"
+            continue
+        hs = hash_posts([w]).get(w["id"]) or []
+        cands = rank(hs, toks(w["text"]), nums(w["text"]), sup_dec) if hs else []
+        p["title"] = title(w["text"])
+        mid = tg_btn(review_text(k, w, cands, sup_dec), kb(k, bool(cands)))
+        if mid is None:
+            tg("ارسال پیام جفت‌یابی با مشکل روبه‌رو شد (احتمالاً محدودیت تلگرام). در اجرای بعدی ادامه می‌دهم.")
+            break
+        p["state"] = "review"
+        p["cand"] = cands[0][3] if cands else None
+        p["msg"] = mid
+        msgmap[str(mid)] = k
+        sent_n += 1
+        time.sleep(1.2)
+    rest = len([1 for k, p in pairs.items() if p.get("state") in NEEDS and not p.get("msg")])
+    if sent_n and rest:
+        tg(f"{rest} مورد دیگر در صف است و در اجراهای بعدی می‌آید.")
+    if len(msgmap) > 1500:
+        for old in sorted(msgmap, key=int)[:len(msgmap) - 1500]:
+            del msgmap[old]
+
+    if MANUAL and not (edits or props or blocked or errs or sent_n or report or acks):
         tg("اجرا کامل شد؛ تغییر یا موردی برای گزارش نبود.")
 
-    save_state(raw0, state)
+
+def main():
+    raw0, state = load_state()
+    try:
+        run(state)
+    except Exception as e:
+        try:
+            tg(f"❌ خطا در ربات: {type(e).__name__}: {str(e)[:300]}")
+        except Exception:
+            pass
+        raise
+    finally:
+        save_state(raw0, state)
 
 
 main()
