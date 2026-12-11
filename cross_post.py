@@ -12,11 +12,12 @@ BALE_CHAT = os.environ.get("BALE_CHAT") or "@honaravval_gift"
 BALE_API = f"https://tapi.bale.ai/bot{BALE_TOKEN}/"
 RESEND_LAST = os.environ.get("RESEND_LAST") == "1"
 STATE_FILE = "crosspost_state.json"
-PAGES = 5   # چند صفحه از کانال خوانده شود (هر صفحه حدود ۲۰ پست) برای تشخیص ویرایش
+QUEUE_FILE = "bale_queue.json"
+PAGES = 15            # چند صفحه از کانال برای تشخیص ویرایش (حدود ۳۰۰ پست)
+QUEUE_PER_RUN = 15    # حداکثر پست از صف در هر اجرا
 
 # ===== تنظیمات متن بله =====
 # خالی = متن همان متن تلگرام است (فقط لینک و عبارت «کانال تلگرام» عوض می‌شود).
-# اگر می‌خواهی متن تماس جدا در بله باشد، اینجا بنویس؛ آن‌وقت بخش تماس پست تلگرام حذف می‌شود.
 BALE_FOOTER = ""
 OLD_MARKERS = ["ثبت سفارش", "استعلام موجودی"]
 OLD_CONTACTS = ["amir_artlove", "09100773843", "t.me/honaravval_gift", "کانال تلگرام"]
@@ -32,12 +33,15 @@ PRICE_RE = re.compile(r"\d{1,3}(?:[/,٬]\d{3})+")
 
 
 def tg(text):
-    requests.post(
-        f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage",
-        data={"chat_id": os.environ["CHAT_ID"], "text": text[:4000],
-              "disable_web_page_preview": "true"},
-        timeout=30,
-    )
+    t = text
+    while t:
+        requests.post(
+            f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage",
+            data={"chat_id": os.environ["CHAT_ID"], "text": t[:3500],
+                  "disable_web_page_preview": "true"},
+            timeout=30,
+        )
+        t = t[3500:]
 
 
 def get(url):
@@ -59,12 +63,12 @@ def parse_widgets(html):
         ref = m.get("data-post")
         if not ref:
             continue
-        ids = [int(ref.split("/")[1])]
+        ids = {int(ref.split("/")[1])}
         photos = []
         for a in m.select("a.tgme_widget_message_photo_wrap"):
             mm = re.search(r"/(\d+)(?:\?|$)", a.get("href", ""))
             if mm:
-                ids.append(int(mm.group(1)))
+                ids.add(int(mm.group(1)))
             u = re.search(r"url\('([^']+)'\)", a.get("style", ""))
             if u:
                 photos.append(u.group(1))
@@ -77,8 +81,9 @@ def parse_widgets(html):
             for br in tx.find_all("br"):
                 br.replace_with("\n")
             text = tx.get_text().strip()
-        out.append({"id": max(ids), "first": min(ids), "text": text,
-                    "photos": photos, "video": video})
+        out.append({"id": max(ids), "first": min(ids), "ids": sorted(ids),
+                    "text": text, "photos": photos, "video": video})
+    out.sort(key=lambda w: w["id"])
     return out
 
 
@@ -97,6 +102,16 @@ def fetch_widgets(pages):
         url = f"https://t.me/s/{SRC}?before={min(w['first'] for w in ws)}"
         time.sleep(0.3)
     return sorted(found.values(), key=lambda w: w["id"])
+
+
+def fetch_widget(mid):
+    html = get(f"https://t.me/s/{SRC}/{mid}")
+    if not html:
+        return None
+    for w in parse_widgets(html):
+        if w["id"] == mid or mid in w["ids"]:
+            return w
+    return None
 
 
 def prices(t):
@@ -228,6 +243,59 @@ def save_state(s):
         json.dump(s, f, ensure_ascii=False, indent=1, sort_keys=True)
 
 
+def load_queue():
+    try:
+        with open(QUEUE_FILE, encoding="utf-8") as f:
+            return [int(x) for x in json.load(f)]
+    except Exception:
+        return []
+
+
+def process_queue(state, store, by_any):
+    """پست‌هایی که خودت برای بات فرستاده‌ای (لینک یا فوروارد) و هنوز در بله نیستند."""
+    q = load_queue()
+    done_set = set(state.setdefault("q_done", []))
+    tries = state.setdefault("q_try", {})
+    pend = sorted(i for i in set(q) if i not in done_set)[:QUEUE_PER_RUN]
+    sent, errors, notes, missing = [], [], [], []
+    if not pend:
+        return sent, errors, notes, missing
+    groups = {}
+    for i in pend:
+        w = by_any.get(i) or fetch_widget(i)
+        if not w:
+            tries[str(i)] = tries.get(str(i), 0) + 1
+            if tries[str(i)] >= 3:
+                done_set.add(i)
+                missing.append(i)
+            continue
+        groups.setdefault(w["first"], (w, []))[1].append(i)
+    for first in sorted(groups):
+        w, ids = groups[first]
+        key = str(first)
+        link = f"https://t.me/{SRC}/{first}"
+        if key in store:
+            done_set.update(ids)
+            notes.append(f"قبلاً در بله بوده و دوباره نفرستادم: {link}")
+            continue
+        if not w["text"] and not w["photos"]:
+            done_set.update(ids)
+            notes.append(f"متن و عکس نداشت و نفرستادم: {link}")
+            continue
+        try:
+            info = post_to_bale(w)
+        except Exception as e:
+            errors.append(f"❌ {link}\n{str(e)[:200]}")
+            break
+        store[key] = info
+        done_set.update(ids)
+        sent.append(link)
+        if w["video"]:
+            notes.append(f"⚠️ این پست ویدیو دارد و ویدیو به بله نرفت: {link}")
+    state["q_done"] = sorted(done_set)[-3000:]
+    return sent, errors, notes, missing
+
+
 def main():
     if not BALE_TOKEN:
         tg("BALE_TOKEN ثبت نشده است.")
@@ -245,38 +313,35 @@ def main():
     store = state.setdefault("msgs", {})
     last = state.get("bale")
     top = widgets[-1]["id"]
-
-    if last is None and not RESEND_LAST:
-        state["bale"] = top
-        save_state(state)
-        tg("ارسال خودکار به بله فعال شد. از این به بعد فقط پست‌های جدید کانال می‌روند، "
-           "پست‌های قبلی ارسال نمی‌شوند.")
-        return
-
+    by_any = {i: w for w in widgets for i in w["ids"]}
     done, edits, errors, notes = [], [], [], []
     posted_now = set()
 
     # ۱) پست‌های جدید
-    todo = [widgets[-1]] if RESEND_LAST else [w for w in widgets if w["id"] > last]
-    for w in todo:
-        key = str(w["first"])
-        link = f"https://t.me/{SRC}/{w['first']}"
-        if not w["text"] and not w["photos"]:
+    if last is None and not RESEND_LAST:
+        state["bale"] = top
+        tg("ارسال خودکار به بله فعال شد. از این به بعد فقط پست‌های جدید کانال می‌روند.")
+    else:
+        todo = [widgets[-1]] if RESEND_LAST else [w for w in widgets if w["id"] > last]
+        for w in todo:
+            key = str(w["first"])
+            link = f"https://t.me/{SRC}/{w['first']}"
+            if (key in store and not RESEND_LAST) or (not w["text"] and not w["photos"]):
+                if not RESEND_LAST:
+                    state["bale"] = max(state.get("bale") or 0, w["id"])
+                continue
+            try:
+                info = post_to_bale(w)
+            except Exception as e:
+                errors.append(f"❌ {link}\n{str(e)[:200]}")
+                break
+            store[key] = info
+            posted_now.add(key)
+            done.append(link)
+            if w["video"]:
+                notes.append(f"⚠️ این پست ویدیو دارد و ویدیو به بله نرفت: {link}")
             if not RESEND_LAST:
                 state["bale"] = max(state.get("bale") or 0, w["id"])
-            continue
-        try:
-            info = post_to_bale(w)
-        except Exception as e:
-            errors.append(f"❌ {link}\n{str(e)[:200]}")
-            break
-        store[key] = info
-        posted_now.add(key)
-        done.append(link)
-        if w["video"]:
-            notes.append(f"⚠️ این پست ویدیو دارد و ویدیو به بله نرفت: {link}")
-        if not RESEND_LAST:
-            state["bale"] = max(state.get("bale") or 0, w["id"])
 
     # ۲) ویرایش پست‌های قبلی (تغییر قیمت و متن)
     for w in widgets:
@@ -303,20 +368,27 @@ def main():
             entry["failed"] = h
             errors.append(f"❌ ویرایش در بله انجام نشد، دستی اصلاح کن:\n{link}\n{str(e)[:150]}")
 
-    for k in list(store):
-        try:
-            if int(k) < top - 800:
-                del store[k]
-        except ValueError:
-            pass
+    # ۳) صف پست‌هایی که خودت فرستاده‌ای
+    sent, qerr, qnotes, missing = process_queue(state, store, by_any)
+    errors += qerr
+    notes += qnotes
+
+    if len(store) > 1500:
+        for k in sorted(store, key=lambda x: int(x))[:len(store) - 1500]:
+            del store[k]
 
     save_state(state)
     msgs = []
     if done:
-        msgs.append(f"✅ {len(done)} پست به بله رفت:\n" + "\n".join(done))
+        msgs.append(f"✅ {len(done)} پست جدید به بله رفت:\n" + "\n".join(done))
+    if sent:
+        msgs.append(f"📥 {len(sent)} پست از صف شما به بله رفت (آخر کانال بله):\n" + "\n".join(sent))
+    if missing:
+        msgs.append("این شماره‌ها در کانال پیدا نشدند: " + " ".join(str(i) for i in missing))
     msgs += edits + notes + errors
     if msgs:
         tg("\n\n".join(msgs))
 
 
-main()
+if __name__ == "__main__":
+    main()
