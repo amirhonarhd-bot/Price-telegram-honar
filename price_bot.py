@@ -38,6 +38,8 @@ STRONG_P = 40
 COLOR_OK = 18
 NEAR = 6
 MAYBE_P = 90
+SUG_K = 3                 # تعداد پیشنهاد برای هر محصول بدون جفت
+UNM_SHOW = 40             # حداکثر تعداد محصول بدون جفت در هر پیام
 SUP_FAST_PAGES = 10
 SUP_MAX_PAGES = 400
 DAYS_MARGIN = 45
@@ -55,6 +57,32 @@ PACK_W = ("جین", "بسته", "پک", "کارتن")
 TAGMAP = {"b": "b", "strong": "b", "i": "i", "em": "i", "u": "u", "s": "s",
           "del": "s", "strike": "s", "code": "code", "pre": "pre",
           "tg-spoiler": "tg-spoiler", "blockquote": "blockquote"}
+
+HELP_UNM = (
+    "راهنمای محصولات «جفت پیدا نشد»، برای هر مورد یکی از این‌ها را بنویس:\n\n"
+    "1) اگر محصول در کادولند هست: «جفت 757 7011»\n"
+    "عدد اول شماره‌ی پست تو و عدد دوم شماره‌ی پست کادولند است (عدد آخر لینک). "
+    "اگر ربات پیشنهادی داده و درست است، همان «دستور» آماده را بفرست.\n\n"
+    "2) اگر در کادولند نیست: «ندارد 757» یا چند شماره «ندارد 757 760» یا «ندارد همه». "
+    "قیمت این محصول‌ها دستی می‌ماند.\n\n"
+    "3) برای دیدن دوباره‌ی لیست: «لیست»\n\n"
+    "پیدا کردن پست کادولند: در کانال کادولند روی ذره‌بین بزن، اسم محصول را بنویس، "
+    "روی پست نگه دار و Copy Link را بزن.\n"
+    "راهنمای شکل و رنگ: شکل زیر ۴۰ و رنگ زیر ۱۸ یعنی احتمالاً عکس یکی است."
+)
+
+HELP_ALL = (
+    "دستورها:\n"
+    "تایید همه | تایید 12 15  ← تأیید جفت‌های منتظر\n"
+    "رد 12  ← رد یک جفت\n"
+    "جفت 757 7011  ← معرفی جفت (پست تو، پست کادولند)\n"
+    "ندارد 757 | ندارد همه  ← محصول در کادولند نیست\n"
+    "لیست  ← دیدن دوباره‌ی لیست منتظر تأیید و بدون جفت\n"
+    "روشن | روشن 5 | خاموش  ← ویرایش خودکار قیمت (با سهمیه یا بدون آن)\n"
+    "تایید قیمت 12  ← اجازه‌ی تغییر بیش از ۳۰٪ برای یک پست\n"
+    "گزارش  ← چک‌اپ همه‌ی جفت‌ها\n"
+    "وضعیت  ← خلاصه‌ی وضعیت"
+)
 
 
 # ---------- ابزارهای عمومی ----------
@@ -195,6 +223,17 @@ def crawl(channel, stop, max_pages):
         url = f"https://t.me/s/{channel}?before={min(min(w['ids']) for w in ws)}"
         time.sleep(0.2)
     return found
+
+
+def fetch_widget(channel, mid):
+    """یک پست مشخص را از کانال می‌گیرد (شماره‌ی عکس‌های آلبوم هم قبول است)."""
+    r = get(f"https://t.me/s/{channel}/{mid}")
+    if not r:
+        return None
+    for w in parse_page(r.text):
+        if w["id"] == mid or mid in w["ids"]:
+            return w
+    return None
 
 
 # ---------- قیمت‌ها ----------
@@ -450,6 +489,27 @@ def hash_posts(posts):
     return {w["id"]: [res[u] for u in w["photos"][:PHOTOS] if res.get(u)] for w in posts}
 
 
+def to_dec(v):
+    return {"h": [dec(e) for e in v["h"]], "ex": v["ex"], "ti": v["ti"], "n": set(v["n"])}
+
+
+def fetch_sup_post(mid, cache):
+    """یک پست مشخص کادولند را می‌گیرد و در حافظه می‌گذارد."""
+    w = fetch_widget(SUP, mid)
+    if not w:
+        return None
+    ex = extract(w["text"])
+    if not w["photos"] or not ex["all"]:
+        return None
+    hs = hash_posts([w]).get(w["id"])
+    if not hs:
+        return None
+    cache[str(w["id"])] = {
+        "d": (w["date"] or datetime.now(timezone.utc)).isoformat(), "ex": ex,
+        "ti": title(w["text"]), "n": sorted(nums(w["text"])), "h": [enc(x) for x in hs]}
+    return w["id"]
+
+
 def find_match(oh, sup_dec):
     cands = []
     for sid, rec in sup_dec.items():
@@ -463,6 +523,19 @@ def find_match(oh, sup_dec):
     best_p = min(c[0] for c in conf)
     near = [c for c in conf if c[0] <= best_p + NEAR]
     return (max(near, key=lambda c: c[2]), near), (cands[0] if cands else None)
+
+
+def suggest(w, sup_dec, k=SUG_K):
+    hs = hash_posts([w]).get(w["id"])
+    if not hs:
+        return []
+    out = []
+    for sid, rec in sup_dec.items():
+        bp = best_pair(hs, rec["h"])
+        if bp:
+            out.append((bp[0], bp[1], sid))
+    out.sort()
+    return out[:k]
 
 
 def newest_src(p, sup_dec):
@@ -496,6 +569,38 @@ def make_pair(w, sid, srec, dist, st):
             "sh": srec["h"][:2], "own_p": ol, "src_p": sl,
             "gap": [a - b for a, b in zip(ol, sl)], "dist": [dist[0], round(dist[1], 1)],
             "sent": False}
+
+
+# ---------- محصولات بدون جفت ----------
+def unmatched_msgs(keys, pairs, own_cur, sup_dec):
+    out = []
+    for k in keys[:UNM_SHOW]:
+        p = pairs[k]
+        link = f"https://t.me/{OWN}/{k}"
+        head_txt = f"#{k} | {p.get('title', '')} | قیمت تو: {p.get('price', '')}"
+        w = own_cur.get(k) or fetch_widget(OWN, int(k))
+        if not w or not w["photos"]:
+            out.append(f"{head_txt}\nعکس این پست خوانده نشد.\n"
+                       f"اگر در کادولند هست: جفت {k} شماره_پست_کادولند\n"
+                       f"اگر نیست: ندارد {k}\n{link}")
+            continue
+        sug = suggest(w, sup_dec)
+        lines = [head_txt]
+        if not sug:
+            lines.append("هیچ عکس نزدیکی در کادولند پیدا نشد.")
+        else:
+            if sug[0][0] > 70:
+                lines.append("عکس شبیهی نیست؛ احتمالاً این محصول در کادولند نیست. نزدیک‌ترین‌ها:")
+            else:
+                lines.append("نزدیک‌ترین‌ها (اگر یکی درست است، دستورش را بفرست):")
+            for d, c, sid in sug:
+                ex = sup_dec[sid]["ex"]["all"][:3]
+                lines.append(f"• مبدأ {sid} | قیمت {fl(ex)} | شکل {d} رنگ {c:.0f}\n"
+                             f"  دستور: جفت {k} {sid}\n  https://t.me/{SUP}/{sid}")
+        lines.append(f"اگر در کادولند نیست: ندارد {k}")
+        lines.append(link)
+        out.append("\n".join(lines))
+    return out
 
 
 # ---------- گزارش ----------
@@ -540,7 +645,8 @@ def build_report(pairs, own_cur, sup_dec):
                 + f" | بدون جفت: {len(unm)} | مقایسه‌ی غیرقطعی: {len(bas)}")
     parts = [head_txt]
     for t, lst in (("🔻 قیمت کمتر از مبدأ", low), ("⚠️ مشکوک", odd),
-                   ("❓ بدون جفت", unm), ("مقایسه‌ی غیرقطعی (عدد/جین)", bas)):
+                   ("❓ بدون جفت (برای دیدن پیشنهادها بنویس: لیست)", unm),
+                   ("مقایسه‌ی غیرقطعی (عدد/جین)", bas)):
         if lst:
             parts.append(f"{t} ({len(lst)}):\n\n" + "\n\n".join(lst[:30]))
     return "\n\n".join(parts)
@@ -564,6 +670,12 @@ def parse_cmd(text):
     t = text.translate(DIGITS).replace("ي", "ی").replace("ك", "ک")
     t = t.replace("أ", "ا").replace("\u200c", " ").strip()
     ns = [int(x) for x in re.findall(r"\d+", t)]
+    if t.startswith("راهنما"):
+        return "help", None
+    if t.startswith("لیست"):
+        return "list", None
+    if re.match(r"^(جفت\s+)?(ندارد|نداره)", t):
+        return "nopair", ("all" if "همه" in t else ns)
     if t.startswith("تایید قیمت"):
         return "force", ns
     if t.startswith("تایید"):
@@ -583,6 +695,16 @@ def parse_cmd(text):
     return None
 
 
+def resolve_key(k, pairs, own_by_any):
+    k = str(k)
+    if k in pairs:
+        return k
+    w = own_by_any.get(k)
+    if w and str(w["id"]) in pairs:
+        return str(w["id"])
+    return None
+
+
 def main():
     now = datetime.now(timezone.utc)
     raw0, state = load_state()
@@ -599,7 +721,8 @@ def main():
     if first_run:
         stop = lambda f, ws: sum(1 for w in f.values() if own_valid(w)) >= COUNT + 10
     else:
-        need = [int(k) for k, p in pairs.items() if p.get("state") in ("approved", "pending")]
+        need = [int(k) for k, p in pairs.items()
+                if p.get("state") in ("approved", "pending", "unmatched")]
         low = min(need + [state["own_seen"]])
         stop = lambda f, ws: min(min(w["ids"]) for w in ws) <= low
     own_raw = crawl(OWN, stop, 150)
@@ -653,12 +776,12 @@ def main():
     limit = (now - timedelta(days=SUP_KEEP_DAYS)).isoformat()
     for k in [k for k, v in cache.items() if v.get("d", "") < limit]:
         del cache[k]
-    sup_dec = {int(k): {"h": [dec(e) for e in v["h"]], "ex": v["ex"], "ti": v["ti"],
-                        "n": set(v["n"])}
-               for k, v in cache.items() if v.get("h")}
+    sup_dec = {int(k): to_dec(v) for k, v in cache.items() if v.get("h")}
 
     own_cur = {str(w["id"]): w for w in own_raw.values()}
+    own_by_any = {str(i): w for w in own_raw.values() for i in w["ids"]}
     acks = []
+    show_list = False
 
     # --- دستورهای تو در تلگرام ---
     for u in get_updates(state["offset"]):
@@ -671,8 +794,10 @@ def main():
             continue
         act, arg = cmd
         if act in ("approve", "reject"):
-            keys = ([k for k, p in pairs.items() if p.get("state") == "pending"]
-                    if arg == "all" else [str(n) for n in arg])
+            if arg == "all":
+                keys = [k for k, p in pairs.items() if p.get("state") == "pending"]
+            else:
+                keys = [resolve_key(n, pairs, own_by_any) or str(n) for n in arg]
             okc, bad = 0, []
             for k in keys:
                 p = pairs.get(k)
@@ -683,24 +808,59 @@ def main():
                     bad.append(k)
             acks.append(("✅ تأیید شد: " if act == "approve" else "🚫 رد شد: ") + str(okc)
                         + (f"\nپیدا نشد: {' '.join(bad)}" if bad else ""))
+        elif act == "nopair":
+            if arg == "all":
+                keys = [k for k, p in pairs.items() if p.get("state") == "unmatched"]
+            else:
+                keys = [resolve_key(n, pairs, own_by_any) or str(n) for n in arg]
+            okc, bad = 0, []
+            for k in keys:
+                p = pairs.get(k)
+                if p and p.get("state") in ("unmatched", "nopair"):
+                    p["state"] = "nopair"
+                    okc += 1
+                else:
+                    bad.append(k)
+            acks.append(f"✅ {okc} محصول «بدون جفت» ثبت شد؛ قیمتشان دستی می‌ماند و دیگر گزارش نمی‌شوند."
+                        + (f"\nپیدا نشد یا در وضعیت دیگری است: {' '.join(bad)}" if bad else ""))
         elif act == "pair":
             if len(arg) < 2:
-                acks.append("فرمت درست: جفت شماره‌ی_پست_تو شماره‌ی_پست_مبدأ")
+                acks.append("فرمت درست: جفت شماره_پست_تو شماره_پست_کادولند\nمثال: جفت 757 7011")
                 continue
             a, b = arg[0], arg[1]
-            w = own_cur.get(str(a))
-            srec = cache.get(str(b))
-            if not w or not srec or not srec.get("h"):
-                acks.append(f"جفت {a} ← {b} ثبت نشد: یکی از دو پست در حافظه نیست. "
-                            "اجرای دستی با «deep» را امتحان کن.")
+            w = own_by_any.get(str(a)) or fetch_widget(OWN, a)
+            if not w:
+                acks.append(f"پست {a} در کانال تو پیدا نشد. شماره را دوباره چک کن.")
                 continue
-            p = make_pair(w, b, srec, (0, 0), "approved")
-            if p:
-                p["sent"] = True
-                pairs[str(a)] = p
-                acks.append(f"✅ جفت ثبت شد: #{a} ← مبدأ {b}")
-            else:
-                acks.append(f"جفت {a} ← {b}: قیمت قابل مقایسه نیست.")
+            own_cur[str(w["id"])] = w
+            own_by_any[str(a)] = w
+            srec, sid = cache.get(str(b)), b
+            if not srec or not srec.get("h"):
+                sid = fetch_sup_post(b, cache)
+                srec = cache.get(str(sid)) if sid else None
+                if srec:
+                    sup_dec[int(sid)] = to_dec(srec)
+            if not srec:
+                acks.append(f"پست کادولند {b} پیدا نشد یا عکس یا قیمت ندارد. "
+                            "شماره را دوباره چک کن (عدد آخر لینک پست).")
+                continue
+            p = make_pair(w, sid, srec, (0, 0), "approved")
+            if not p:
+                acks.append(f"جفت {a} ← {b}: قیمت دو پست قابل مقایسه نیست "
+                            "(مثلاً یکی قیمت هر عدد دارد و دیگری فقط قیمت جین).")
+                continue
+            p["sent"] = True
+            pairs[str(w["id"])] = p
+            msg = (f"✅ جفت ثبت شد: #{w['id']} ← کادولند {sid}\n"
+                   f"قیمت تو: {fl(p['own_p'])} | مبدأ: {fl(p['src_p'])}\n"
+                   "(اگر قیمت تو کمتر از مبدأ باشد، ربات بالایش می‌برد. "
+                   "برابر یا بالاتر باشد دست نمی‌زند.)")
+            try:
+                if any(s and (a_ / s > 2.5 or a_ / s < 0.4) for a_, s in zip(p["own_p"], p["src_p"])):
+                    msg += "\n⚠️ نسبت قیمت‌ها غیرعادی است؛ مطمئنی همین جفت درست است؟"
+            except Exception:
+                pass
+            acks.append(msg)
         elif act == "force":
             for n in arg:
                 state["force"][str(n)] = True
@@ -715,6 +875,10 @@ def main():
             acks.append("🔴 ویرایش خودکار خاموش شد")
         elif act == "report":
             acks.append(build_report(pairs, own_cur, sup_dec))
+        elif act == "list":
+            show_list = True
+        elif act == "help":
+            acks.append(HELP_ALL)
         elif act == "status":
             cnt = {}
             for p in pairs.values():
@@ -746,26 +910,22 @@ def main():
             ti = title(w["text"])
             o = extract(w["text"])
             if not oh.get(w["id"]):
-                pairs[key] = {"state": "unmatched", "title": ti, "why": "عکس خوانده نشد",
+                pairs[key] = {"state": "unmatched", "title": ti, "price": fl(o["all"][:3]),
                               "sent": False}
                 n_unmatched += 1
                 continue
             found, nearest = find_match(oh[w["id"]], sup_dec)
             if not found:
-                why = "معادل عکسی پیدا نشد"
-                if nearest:
-                    why = (f"نزدیک‌ترین: شکل {nearest[0]} رنگ {nearest[1]:.0f} "
-                           f"https://t.me/{SUP}/{nearest[2]}")
-                pairs[key] = {"state": "unmatched", "title": ti,
-                              "price": fl(o["all"][:3]), "why": why, "sent": False}
+                pairs[key] = {"state": "unmatched", "title": ti, "price": fl(o["all"][:3]),
+                              "sent": False}
                 n_unmatched += 1
                 continue
             chosen, near = found
             sid = chosen[2]
             p = make_pair(w, sid, cache[str(sid)], (chosen[0], chosen[1]), "pending")
             if not p:
-                pairs[key] = {"state": "unmatched", "title": ti,
-                              "why": "قیمت قابل مقایسه نیست", "sent": False}
+                pairs[key] = {"state": "unmatched", "title": ti, "price": fl(o["all"][:3]),
+                              "sent": False}
                 n_unmatched += 1
                 continue
             j = jac(nums(w["text"]), sup_dec[sid]["n"])
@@ -875,27 +1035,33 @@ def main():
         acks.append("🔴 سهمیه‌ی ویرایش تمام شد و ویرایش خودکار خاموش شد.")
 
     # --- ارسال گزارش‌ها ---
+    show_all = MANUAL or show_list
     for a in acks:
         tg(a)
     for r in report:
         tg(r)
     pend = [(k, p) for k, p in pairs.items()
-            if p.get("state") == "pending" and (not p.get("sent") or MANUAL)]
+            if p.get("state") == "pending" and (not p.get("sent") or show_all)]
     if pend:
         send_long(f"🔶 جفت‌های منتظر تأیید ({len(pend)})",
                   [p["info"] for k, p in sorted(pend, key=lambda x: int(x[0]))])
         for k, p in pend:
             p["sent"] = True
         tg("برای تأیید بنویس:\nتایید همه\nیا: تایید 12 15\nبرای رد: رد 12\n"
-           "برای معرفی جفت درست: جفت 12 7011 (شماره‌ی پست تو، شماره‌ی پست مبدأ)")
-    unm = [(k, p) for k, p in pairs.items()
-           if p.get("state") == "unmatched" and (not p.get("sent") or MANUAL)]
-    if unm:
-        send_long(f"❓ جفت پیدا نشد ({len(unm)})",
-                  [f"#{k} | {p.get('title', '')} {p.get('price', '')}\n{p.get('why', '')}\n"
-                   f"https://t.me/{OWN}/{k}" for k, p in sorted(unm, key=lambda x: int(x[0]))])
-        for k, p in unm:
-            p["sent"] = True
+           "اگر جفت اشتباه است و جفت درست را می‌دانی: جفت 12 7011\n"
+           "اگر در کادولند نیست: ندارد 12\n(راهنمای کامل: راهنما)")
+    unm_keys = sorted([k for k, p in pairs.items()
+                       if p.get("state") == "unmatched" and (not p.get("sent") or show_all)],
+                      key=int)
+    if unm_keys:
+        shown = unm_keys[:UNM_SHOW]
+        send_long(f"❓ جفت پیدا نشد ({len(unm_keys)})",
+                  unmatched_msgs(unm_keys, pairs, own_cur, sup_dec))
+        for k in shown:
+            pairs[k]["sent"] = True
+        if len(unm_keys) > len(shown):
+            tg(f"{len(unm_keys) - len(shown)} مورد دیگر هم هست. بعد از تعیین تکلیف این‌ها بنویس: لیست")
+        tg(HELP_UNM)
     abag = [(k, p) for k, p in pairs.items()
             if p.get("state") == "approved" and not p.get("sent")]
     if abag:
@@ -912,7 +1078,7 @@ def main():
         send_long(f"⛔ نیاز به تصمیم تو ({len(blocked)})", blocked)
     if errs:
         send_long(f"❌ مشکل ({len(errs)})", errs)
-    if MANUAL and not (edits or props or blocked or errs or pend or unm or report or acks):
+    if MANUAL and not (edits or props or blocked or errs or pend or unm_keys or report or acks):
         tg("اجرا کامل شد؛ تغییر یا موردی برای گزارش نبود.")
 
     save_state(raw0, state)
