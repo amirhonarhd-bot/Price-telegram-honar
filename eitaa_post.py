@@ -42,11 +42,6 @@ REPL = [
     (re.compile("کانال تلگرام"), "کانال ایتا"),
 ]
 
-EDIT_TRIES_CAP = [("editMessageCaption", "caption"), ("editMessageText", "text"),
-                  ("editMessage", "text")]
-EDIT_TRIES_TXT = [("editMessageText", "text"), ("editMessage", "text"),
-                  ("editMessageCaption", "caption")]
-
 
 def adapt(text):
     out = text
@@ -55,13 +50,20 @@ def adapt(text):
     return out.strip()
 
 
+def title_of(text):
+    for l in text.split("\n"):
+        if re.search(r"[آ-یa-zA-Z]", l):
+            return l.strip()[:50]
+    return "(بدون عنوان)"
+
+
 def mid_of(js):
     return (js.get("result") or {}).get("message_id")
 
 
 def send_text(text):
     last = ""
-    for _ in range(2):
+    for _ in range(3):
         try:
             r = requests.post(BASE + "sendMessage", timeout=60,
                               data={"chat_id": CHAT, "text": text})
@@ -71,7 +73,7 @@ def send_text(text):
             last = f"sendMessage: {r.status_code} {r.text[:150]}"
         except Exception as e:
             last = f"sendMessage: {type(e).__name__}"
-        time.sleep(2)
+        time.sleep(3)
     raise RuntimeError(last)
 
 
@@ -80,25 +82,28 @@ def send_photo(img, caption, st):
     pref = st["m"].get("photo")
     tries.sort(key=lambda t: t[0] != pref)
     last = ""
-    for m, field in tries:
-        data = {"chat_id": CHAT}
-        if caption:
-            data["caption"] = caption
-        try:
-            r = requests.post(BASE + m, data=data,
-                              files={field: ("photo.jpg", img)}, timeout=90)
-            js = r.json()
-            if r.status_code == 200 and js.get("ok"):
-                st["m"]["photo"] = m
-                return js
-            last = f"{m}: {r.status_code} {r.text[:150]}"
-        except Exception as e:
-            last = f"{m}: {type(e).__name__}"
-        time.sleep(1)
+    for _ in range(2):
+        for m, field in tries:
+            data = {"chat_id": CHAT}
+            if caption:
+                data["caption"] = caption
+            try:
+                r = requests.post(BASE + m, data=data,
+                                  files={field: ("photo.jpg", img)}, timeout=90)
+                js = r.json()
+                if r.status_code == 200 and js.get("ok"):
+                    st["m"]["photo"] = m
+                    return js
+                last = f"{m}: {r.status_code} {r.text[:150]}"
+            except Exception as e:
+                last = f"{m}: {type(e).__name__}"
+            time.sleep(1)
+        time.sleep(3)
     raise RuntimeError(last)
 
 
 def post_to_eitaa(w, st):
+    st.setdefault("m", {})
     text = adapt(w["text"])
     photo_ids, text_ids = [], []
     caption_used = False
@@ -120,48 +125,6 @@ def post_to_eitaa(w, st):
             "hash": cp.md5(text), "prices": cp.prices(text)}
 
 
-def edit_one(mid, new_text, tries, st):
-    if not mid:
-        raise RuntimeError("شماره‌ی پیام در ایتا ذخیره نشده است")
-    pref = st["m"].get("edit")
-    tries = sorted(tries, key=lambda t: t[0] != pref)
-    last = ""
-    for m, f in tries:
-        try:
-            r = requests.post(BASE + m, timeout=60,
-                              data={"chat_id": CHAT, "message_id": mid, f: new_text})
-            try:
-                js = r.json()
-            except Exception:
-                js = {}
-            if r.status_code == 200 and js.get("ok"):
-                st["m"]["edit"] = m
-                return
-            if "not modified" in r.text.lower():
-                return
-            last = f"{m}: {r.status_code} {r.text[:150]}"
-        except Exception as e:
-            last = f"{m}: {type(e).__name__}"
-        time.sleep(1)
-    raise RuntimeError(last)
-
-
-def edit_in_eitaa(entry, new_text, st):
-    if entry.get("caption"):
-        if len(new_text) > 1000:
-            raise RuntimeError("متن جدید بیش از ۱۰۰۰ حرف است و در زیرنویس عکس جا نمی‌شود")
-        edit_one(entry["photo_ids"][0], new_text, EDIT_TRIES_CAP, st)
-    elif entry.get("text_ids"):
-        chunks = cp.split_text(new_text)
-        if len(chunks) != len(entry["text_ids"]):
-            raise RuntimeError("طول متن عوض شده و تعداد پیام‌ها فرق می‌کند")
-        for mid, ch in zip(entry["text_ids"], chunks):
-            edit_one(mid, ch, EDIT_TRIES_TXT, st)
-            time.sleep(2)
-    else:
-        raise RuntimeError("پست در ایتا بدون متن بوده است")
-
-
 def load_state():
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
@@ -173,6 +136,17 @@ def load_state():
 def save_state(s):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(s, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+
+def send_long(header, items):
+    chunk = header
+    for it in items:
+        if len(chunk) + len(it) + 2 > 3500:
+            tg(chunk)
+            chunk = "(ادامه)"
+        chunk += "\n\n" + it
+    if chunk.strip():
+        tg(chunk)
 
 
 def main():
@@ -189,7 +163,7 @@ def main():
     store = state.setdefault("msgs", {})
     last = state.get("eitaa")
     top = widgets[-1]["id"]
-    done, edits, errors, notes = [], [], [], []
+    done, errors, notes = [], [], []
     posted_now = set()
 
     if last is None and not RESEND_LAST:
@@ -224,7 +198,8 @@ def main():
         if not RESEND_LAST:
             state["eitaa"] = max(state.get("eitaa") or 0, w["id"])
 
-    # ۲) ویرایش پست‌های قبلی (تغییر قیمت و متن)
+    # ۲) تغییر قیمت پست‌های قبلی: ایتایار ویرایش ندارد، پس فقط به تو خبر می‌دهد
+    notices = []
     for w in widgets:
         key = str(w["first"])
         entry = store.get(key)
@@ -232,34 +207,30 @@ def main():
             continue
         new_text = adapt(w["text"])
         h = cp.md5(new_text)
-        if h == entry.get("hash") or entry.get("failed") == h:
+        if h == entry.get("hash"):
             continue
-        link = f"https://t.me/{SRC}/{w['first']}"
-        try:
-            edit_in_eitaa(entry, new_text, state)
-            old_p, new_p = entry.get("prices", []), cp.prices(new_text)
-            if old_p != new_p:
-                edits.append(f"✏️ قیمت در ایتا عوض شد: {cp.fp(old_p)} ← {cp.fp(new_p)}\n{link}")
-            else:
-                edits.append(f"✏️ متن پست در ایتا ویرایش شد\n{link}")
-            entry["hash"] = h
-            entry["prices"] = new_p
-            entry.pop("failed", None)
-        except Exception as e:
-            entry["failed"] = h
-            errors.append(f"❌ ویرایش در ایتا انجام نشد، دستی اصلاح کن:\n{link}\n{str(e)[:150]}")
+        old_p, new_p = entry.get("prices", []), cp.prices(new_text)
+        entry["hash"] = h
+        entry["prices"] = new_p
+        entry.pop("failed", None)
+        if old_p != new_p:
+            notices.append(f"{title_of(w['text'])}\n"
+                           f"قیمت: {cp.fp(old_p)} ← {cp.fp(new_p)}\n"
+                           f"پست تلگرام: https://t.me/{SRC}/{w['first']}")
 
     if len(store) > 1500:
         for k in sorted(store, key=lambda x: int(x))[:len(store) - 1500]:
             del store[k]
     save_state(state)
 
-    msgs = []
     if done:
-        msgs.append(f"✅ {len(done)} پست به ایتا رفت:\n" + "\n".join(done))
-    msgs += edits + notes + errors
-    if msgs:
-        tg("\n\n".join(msgs))
+        tg(f"✅ {len(done)} پست به ایتا رفت:\n" + "\n".join(done))
+    if notices:
+        send_long(f"✏️ این قیمت‌ها در تلگرام عوض شده‌اند ({len(notices)} مورد). "
+                  "ایتایار ویرایش ندارد، پس در ایتا دستی عوضشان کن:", notices)
+    if notes or errors:
+        tg("\n\n".join(notes + errors))
 
 
-main()
+if __name__ == "__main__":
+    main()
