@@ -1,5 +1,5 @@
 {
- "bale": 1093,
+ "bale": 1097,
  "msgs": {
   "1000": {
    "caption": true,
@@ -468,6 +468,54 @@
    "hash": "a5d46cdcac160a57e47439dcf4cdeece",
    "photo_ids": [
     514
+   ],
+   "prices": [
+    99000,
+    1188000
+   ],
+   "text_ids": []
+  },
+  "1094": {
+   "caption": true,
+   "hash": "a5d46cdcac160a57e47439dcf4cdeece",
+   "photo_ids": [
+    515
+   ],
+   "prices": [
+    99000,
+    1188000
+   ],
+   "text_ids": []
+  },
+  "1095": {
+   "caption": true,
+   "hash": "a5d46cdcac160a57e47439dcf4cdeece",
+   "photo_ids": [
+    516
+   ],
+   "prices": [
+    99000,
+    1188000
+   ],
+   "text_ids": []
+  },
+  "1096": {
+   "caption": true,
+   "hash": "a5d46cdcac160a57e47439dcf4cdeece",
+   "photo_ids": [
+    517
+   ],
+   "prices": [
+    99000,
+    1188000
+   ],
+   "text_ids": []
+  },
+  "1097": {
+   "caption": true,
+   "hash": "a5d46cdcac160a57e47439dcf4cdeece",
+   "photo_ids": [
+    518
    ],
    "prices": [
     99000,
