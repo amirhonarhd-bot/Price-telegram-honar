@@ -1,5 +1,5 @@
 {
- "bale": 1104,
+ "bale": 1105,
  "msgs": {
   "1000": {
    "caption": true,
@@ -597,6 +597,15 @@
     1500000
    ],
    "text_ids": []
+  },
+  "1105": {
+   "caption": false,
+   "hash": "f2c1db223776684180d56ab11f6c31d8",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    526
+   ]
   },
   "680": {
    "caption": true,
