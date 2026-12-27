@@ -1,0 +1,61 @@
+name: pair
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > pair.py << 'EOF'
+          import re, csv, html, difflib, urllib.request
+
+          def norm(s):
+              s = (s or "").replace("ي", "ی").replace("ك", "ک")
+              return " ".join(re.sub(r"[_#\u200c()]", " ", s).lower().split())
+
+          site = list(csv.DictReader(open("products.csv", encoding="utf-8-sig")))
+          posts, before = {}, None
+          for _ in range(100):
+              url = "https://t.me/s/honaravval_gift" + (f"?before={before}" if before else "")
+              page = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})).read().decode()
+              ids = [int(i) for i in re.findall(r'data-post="honaravval_gift/(\d+)"', page)]
+              if not ids or (before and min(ids) >= before): break
+              for chunk in page.split('data-post="honaravval_gift/')[1:]:
+                  m = re.search(r'js-message_text[^>]*>(.*?)</div>', chunk, re.S)
+                  if m:
+                      t = re.sub(r"<br\s*/?>", "\n", m.group(1))
+                      posts[int(chunk.split('"')[0])] = html.unescape(re.sub(r"<[^>]+>", "", t))
+              before = min(ids)
+
+          rows = []
+          for pid, text in sorted(posts.items(), reverse=True):
+              lines = [l.strip() for l in text.split("\n") if l.strip()]
+              prices = [l for l in lines if "قیمت" in l and "تومان" in l]
+              if not prices: continue
+              pack = [l for l in prices if "بسته" in l or "پک" in l]
+              chosen = pack or prices
+              price, note = "", "چند قیمت"
+              if len(chosen) == 1:
+                  m = re.search(r"(\d[\d,٬، ]*)\s*تومان", chosen[0])
+                  if m:
+                      price = int(re.sub(r"\D", "", m.group(1)))
+                      note = "" if pack or "عدد" not in chosen[0] else "قیمت دانه‌ای"
+              title = norm(lines[0])
+              score, best = max(((difflib.SequenceMatcher(None, title, norm(p["name"])).ratio(), p) for p in site), key=lambda x: x[0])
+              new = (price * 130 + 50) // 100 if price else ""
+              rows.append([f"https://t.me/honaravval_gift/{pid}", title, price, new, best["id"], best["name"], best["price"], round(score * 100), note])
+
+          with open("pairs.csv", "w", newline="", encoding="utf-8-sig") as f:
+              w = csv.writer(f)
+              w.writerow(["post", "title", "channel_price", "new_price", "id", "site_name", "site_price", "score", "note"])
+              w.writerows(rows)
+          print(len(posts), len(rows))
+          EOF
+          python pair.py
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add pairs.csv
+          git commit -m pairs
+          git push
