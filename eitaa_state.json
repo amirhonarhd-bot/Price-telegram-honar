@@ -1,5 +1,5 @@
 {
- "eitaa": 1144,
+ "eitaa": 1148,
  "m": {
   "photo": "sendFile"
  },
@@ -1038,6 +1038,48 @@
    ],
    "prices": [
     1500000
+   ],
+   "text_ids": []
+  },
+  "1145": {
+   "caption": true,
+   "hash": "efcaa77cc28af40628b5a0f8210cc6f0",
+   "photo_ids": [
+    189760224
+   ],
+   "prices": [
+    1680000
+   ],
+   "text_ids": []
+  },
+  "1146": {
+   "caption": false,
+   "hash": "330aed5acbd909eb40b5da18298f7918",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    189760243
+   ]
+  },
+  "1147": {
+   "caption": true,
+   "hash": "fd598ba4677aaed87e761addb35c02e4",
+   "photo_ids": [
+    189760263
+   ],
+   "prices": [
+    550000
+   ],
+   "text_ids": []
+  },
+  "1148": {
+   "caption": true,
+   "hash": "ede8d18f20d94d4cf9aefbc5cdf5dbb0",
+   "photo_ids": [
+    189760304
+   ],
+   "prices": [
+    735000
    ],
    "text_ids": []
   },
