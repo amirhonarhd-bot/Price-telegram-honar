@@ -1,5 +1,5 @@
 {
- "eitaa": 1148,
+ "eitaa": 1157,
  "m": {
   "photo": "sendFile"
  },
@@ -1080,6 +1080,92 @@
    ],
    "prices": [
     735000
+   ],
+   "text_ids": []
+  },
+  "1149": {
+   "caption": true,
+   "hash": "d280e9bbbb8184b55b29b3a3ed2f7d71",
+   "photo_ids": [
+    189952255
+   ],
+   "prices": [
+    735000
+   ],
+   "text_ids": []
+  },
+  "1151": {
+   "caption": false,
+   "hash": "0690b0a706019367399929f39d159c0a",
+   "photo_ids": [],
+   "prices": [],
+   "text_ids": [
+    189952268
+   ]
+  },
+  "1152": {
+   "caption": true,
+   "hash": "45097b82d1f560c3042a596c3c430c8a",
+   "photo_ids": [
+    189952276
+   ],
+   "prices": [
+    62000
+   ],
+   "text_ids": []
+  },
+  "1153": {
+   "caption": true,
+   "hash": "45097b82d1f560c3042a596c3c430c8a",
+   "photo_ids": [
+    189952286
+   ],
+   "prices": [
+    62000
+   ],
+   "text_ids": []
+  },
+  "1154": {
+   "caption": true,
+   "hash": "45097b82d1f560c3042a596c3c430c8a",
+   "photo_ids": [
+    189952298
+   ],
+   "prices": [
+    62000
+   ],
+   "text_ids": []
+  },
+  "1155": {
+   "caption": true,
+   "hash": "45097b82d1f560c3042a596c3c430c8a",
+   "photo_ids": [
+    189952310
+   ],
+   "prices": [
+    62000
+   ],
+   "text_ids": []
+  },
+  "1156": {
+   "caption": true,
+   "hash": "45097b82d1f560c3042a596c3c430c8a",
+   "photo_ids": [
+    189952314
+   ],
+   "prices": [
+    62000
+   ],
+   "text_ids": []
+  },
+  "1157": {
+   "caption": true,
+   "hash": "45097b82d1f560c3042a596c3c430c8a",
+   "photo_ids": [
+    189952369
+   ],
+   "prices": [
+    62000
    ],
    "text_ids": []
   },
@@ -2242,7 +2328,7 @@
   },
   "803": {
    "caption": true,
-   "hash": "97ac4b45d15680119dce46f883b99389",
+   "hash": "541cc5d083dd03ea11c12837ebcfba28",
    "photo_ids": [
     186768952,
     186768958,
@@ -2256,18 +2342,18 @@
     186769024
    ],
    "prices": [
-    1725000
+    1650000
    ],
    "text_ids": []
   },
   "813": {
    "caption": true,
-   "hash": "ae188ba8df8bb791c0d659782c01858e",
+   "hash": "5518b20bb2b3cc5145d0c05eb9e217e8",
    "photo_ids": [
     186769033
    ],
    "prices": [
-    1780000
+    1850000
    ],
    "text_ids": []
   },
@@ -2333,12 +2419,12 @@
   },
   "820": {
    "caption": true,
-   "hash": "fb11f04fb6bb952d786ffae97b38ab1a",
+   "hash": "7f9191c8b12b64cf3b09b82afc6d9b50",
    "photo_ids": [
     186769104
    ],
    "prices": [
-    1250000
+    1300000
    ],
    "text_ids": []
   },
