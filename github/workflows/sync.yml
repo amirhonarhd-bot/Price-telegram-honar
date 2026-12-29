@@ -1,0 +1,54 @@
+name: sync
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "change site prices"
+        type: boolean
+        default: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KEY: ${{ secrets.MIXIN_API_KEY }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          cat > sync.py << 'EOF'
+          import os, re, json, html, urllib.request
+
+          def get(url, data=None, method="GET", auth=False):
+              h = {"User-Agent": "Mozilla/5.0"}
+              if auth: h["Authorization"] = "Api-Key " + os.environ["KEY"]
+              if data:
+                  h["Content-Type"] = "application/json"
+                  data = json.dumps(data).encode()
+              return urllib.request.urlopen(urllib.request.Request(url, data, h, method=method)).read().decode()
+
+          used = set()
+          for line in open("manual.txt", encoding="utf-8"):
+              n = re.findall(r"\d+", line)
+              if len(n) != 2: continue
+              post, pid = int(n[0]), int(n[1])
+              try:
+                  if pid in used: print(post, pid, "SKIP: duplicate id"); continue
+                  used.add(pid)
+                  page = get(f"https://t.me/honaravval_gift/{post}?embed=1&mode=tme")
+                  m = re.search(r'js-message_text[^>]*>(.*?)</div>', page, re.S)
+                  text = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<br\s*/?>", "\n", m.group(1))))
+                  lines = [l for l in text.split("\n") if "قیمت" in l and "تومان" in l]
+                  chosen = [l for l in lines if "بسته" in l or "پک" in l] or lines
+                  if len(chosen) != 1: print(post, pid, "SKIP: price not clear"); continue
+                  raw = re.search(r"(\d[\d,٬، ]*)\s*تومان", chosen[0]).group(1)
+                  new = (int(re.sub(r"\D", "", raw)) * 130 + 50) // 100
+                  url = f"https://honaravval.ir/api/v4/products/{pid}/"
+                  p = json.loads(get(url, auth=True))
+                  print(post, pid, p.get("name"), p.get("price"), "->", new)
+                  if os.environ["APPLY"] == "true" and float(p.get("price") or 0) != new:
+                      get(url, {"price": new}, "PATCH", True)
+                      print("   changed")
+              except Exception as e:
+                  print(post, pid, "ERROR:", e)
+          EOF
+          python sync.py
