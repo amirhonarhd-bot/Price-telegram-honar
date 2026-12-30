@@ -16,7 +16,7 @@ jobs:
           <ul><li>ابعاد: ۱۳٫۵ × ۲۰ × ۱۰</li><li>جنس: مقوا ۲۳۰ گرم</li></ul>
           </div>"""
           data = {"name": "بگ سایز ادکلنی کد ۳۱۰۲", "description": desc,
-                  "price": 80600, "main_category": 16, "available": False}
+                  "price": 80600, "main_category_id": 16, "available": False}
           req = urllib.request.Request("https://honaravval.ir/api/v4/products/",
               data=json.dumps(data).encode(), method="POST",
               headers={"Authorization": "Api-Key " + os.environ["KEY"],
