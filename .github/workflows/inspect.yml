@@ -7,9 +7,23 @@ jobs:
       - env:
           KEY: ${{ secrets.MIXIN_API_KEY }}
         run: |
-          B=https://honaravval.ir/api/v4
-          echo "--- EMPTY POST"
-          curl -s -X POST -H "Authorization: Api-Key $KEY" -H "Content-Type: application/json" -A Mozilla/5.0 -d '{}' $B/products/
-          echo
-          echo "--- CATEGORIES"
-          curl -s -H "Authorization: Api-Key $KEY" -A Mozilla/5.0 $B/categories/
+          cat > t.py << 'EOF'
+          import os, json, urllib.request, urllib.error
+          desc = """<div dir="rtl" style="text-align:right;line-height:2">
+          <p><strong>برای انتخاب رنگ و مدل و استعلام موجودی</strong> عضو کانال <a href="https://t.me/honaravval_gift">تلگرام</a>، <a href="https://ble.ir/honaravval_gift">بله</a> یا <a href="https://eitaa.com/honaravval_gift">ایتا</a> شوید و به پشتیبان پیام دهید، یا با <a href="tel:09339817665">۰۹۳۳۹۸۱۷۶۶۵</a> تماس بگیرید.</p>
+          <h2>بگ سایز ادکلنی کد ۳۱۰۲ | خرید عمده از هنراول</h2>
+          <h3>مشخصات</h3>
+          <ul><li>ابعاد: ۱۳٫۵ × ۲۰ × ۱۰</li><li>جنس: مقوا ۲۳۰ گرم</li></ul>
+          </div>"""
+          data = {"name": "بگ سایز ادکلنی کد ۳۱۰۲", "description": desc,
+                  "price": 80600, "main_category": 16, "available": False}
+          req = urllib.request.Request("https://honaravval.ir/api/v4/products/",
+              data=json.dumps(data).encode(), method="POST",
+              headers={"Authorization": "Api-Key " + os.environ["KEY"],
+                       "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+          try:
+              print(urllib.request.urlopen(req).read().decode())
+          except urllib.error.HTTPError as e:
+              print(e.code, e.read().decode())
+          EOF
+          python t.py
