@@ -7,9 +7,9 @@ jobs:
       - env:
           KEY: ${{ secrets.MIXIN_API_KEY }}
         run: |
-          B=https://honaravval.ir/api/v4/products
-          echo "--- PRODUCT"
-          curl -s -H "Authorization: Api-Key $KEY" -A Mozilla/5.0 $B/361/
+          B=https://honaravval.ir/api/v4
+          echo "--- EMPTY POST"
+          curl -s -X POST -H "Authorization: Api-Key $KEY" -H "Content-Type: application/json" -A Mozilla/5.0 -d '{}' $B/products/
           echo
-          echo "--- FIELDS"
-          curl -s -X OPTIONS -H "Authorization: Api-Key $KEY" -A Mozilla/5.0 $B/
+          echo "--- CATEGORIES"
+          curl -s -H "Authorization: Api-Key $KEY" -A Mozilla/5.0 $B/categories/
