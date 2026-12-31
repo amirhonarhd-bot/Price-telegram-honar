@@ -4,33 +4,38 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - env:
           KEY: ${{ secrets.MIXIN_API_KEY }}
         run: |
-          cat > t.py << 'END'
-          import os, json, urllib.request, urllib.error
-          desc = """<div dir="rtl" style="text-align:right;line-height:2">
-          <p><strong>قیمت سایت ۳۰٪ بیشتر از قیمت کانال است. برای دیدن قیمت کانال و استعلام موجودی از پشتیبان، عضو کانال <a href="https://t.me/honaravval_gift">تلگرام</a>، <a href="https://ble.ir/honaravval_gift">بله</a> یا <a href="https://eitaa.com/honaravval_gift">ایتا</a> شوید.</strong></p>
-          <p>تماس: <a href="tel:09339817665">۰۹۳۳۹۸۱۷۶۶۵</a></p>
-          <h2>مشخصات</h2>
-          <ul><li>کد: ۳۱۰۲</li><li>ابعاد: ۱۳٫۵ × ۲۰ × ۱۰</li><li>جنس: مقوا ۲۳۰ گرم</li><li>بسته‌بندی: ۱۲ عددی</li></ul>
-          <h2>کاربردها</h2>
-          <ul><li>بسته‌بندی ادکلن، لوازم آرایشی و اکسسوری</li><li>هدیه تولد و مناسبت‌ها</li><li>فروشگاه‌های کادویی و عطرفروشی‌ها</li></ul>
-          <h2>خرید عمده بگ ادکلنی</h2>
-          <p>بگ سایز ادکلنی کد ۳۱۰۲ یک ساک دستی مقوایی مناسب عطرفروشی‌ها و فروشگاه‌های لوازم کادویی است. این بگ هدیه از مقوای ۲۳۰ گرمی ساخته شده و در بسته‌های ۱۲ عددی عرضه می‌شود. برای خرید عمده بگ ادکلنی و آگاهی از طرح‌های موجود، با پشتیبانی هنراول در ارتباط باشید.</p>
-          </div>"""
-          data = {"name": "بگ سایز ادکلنی کد ۳۱۰۲ - بسته ۱۲ عددی", "description": desc,
-                  "price": 967200, "stock_type": "limited", "stock": 3,
-                  "seo_title": "خرید عمده بگ سایز ادکلنی کد ۳۱۰۲ | هنراول",
-                  "seo_description": "خرید عمده بگ مقوایی سایز ادکلنی کد ۳۱۰۲، مقوای ۲۳۰ گرم، بسته ۱۲ عددی. استعلام موجودی از پشتیبانی هنراول."}
-          req = urllib.request.Request("https://honaravval.ir/api/v4/products/364/",
-              data=json.dumps(data).encode(), method="PATCH",
-              headers={"Authorization": "Api-Key " + os.environ["KEY"],
-                       "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-          try:
-              d = json.load(urllib.request.urlopen(req))["data"]
-              print(d["name"], d["price"], d["stock"], d["stock_type"])
-          except urllib.error.HTTPError as e:
-              print(e.code, e.read().decode()[:600])
+          cat > report.py << 'END'
+          exec(open("shop_bot.py", encoding="utf-8").read().replace("\nmain()\n", "\n"))
+          posts, before = {}, None
+          while sum(1 for t, _ in posts.values() if parse(t)) < 300:
+              more = read_page(before)
+              if not more:
+                  break
+              posts.update(more)
+              before = min(more)
+          items = [(i, parse(posts[i][0])) for i in sorted(posts, reverse=True)]
+          items = [(i, p) for i, p in items if p][:300]
+          site, page = [], 1
+          while True:
+              r = api(f"products/?page={page}&page_size=100")
+              site += r["data"]
+              if not (r.get("pagination") or {}).get("has_next"):
+                  break
+              page += 1
+          text = " ".join(f"{x.get('name','')} {re.sub('<[^>]+>', ' ', x.get('description') or '')}" for x in site).translate(EN)
+          def exists(p):
+              c = p["code"].translate(EN).strip()
+              return bool(c) and re.search(r"کد[^\d]{0,12}" + re.escape(c) + r"(?!\d)", text) is not None
+          print("SITE PRODUCTS:", len(site))
+          print("POSTS:", len(items))
+          print("ALREADY ON SITE:", sum(exists(p) for i, p in items))
+          print("NO CODE:", sum(not p["code"] for i, p in items))
+          print("NO CATEGORY:", sum(not p["cat"] for i, p in items))
+          for i, p in items[:10]:
+              print(i, "|", p["name"], "|", p["price"], "| exists" if exists(p) else "| new")
           END
-          python t.py
+          python report.py
