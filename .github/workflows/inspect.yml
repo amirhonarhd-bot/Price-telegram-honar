@@ -8,60 +8,29 @@ jobs:
           KEY: ${{ secrets.MIXIN_API_KEY }}
         run: |
           cat > t.py << 'END'
-          import os, re, json, html, base64, urllib.request, urllib.error
-          SITE = "https://honaravval.ir"
-          PID, CODE = 364, "3102"
-          UA = {"User-Agent": "Mozilla/5.0"}
-          AUTH = dict(UA, Authorization="Api-Key " + os.environ["KEY"])
-
-          def http(url, data=None, headers=UA, method=None):
-              req = urllib.request.Request(url, data=data, headers=headers, method=method)
-              return urllib.request.urlopen(req, timeout=60).read()
-
-          def api(path, body):
-              return json.loads(http(SITE + path, json.dumps(body).encode(),
-                                     dict(AUTH, **{"Content-Type": "application/json"}), "POST"))
-
-          def find_photos():
-              before = None
-              for _ in range(60):
-                  page = http("https://t.me/s/honaravval_gift" + (f"?before={before}" if before else "")).decode()
-                  chunks = page.split('data-post="honaravval_gift/')[1:]
-                  if not chunks:
-                      break
-                  for c in reversed(chunks):
-                      text = re.search(r'js-message_text[^>]*>(.*?)</div>', c, re.S)
-                      plain = html.unescape(re.sub(r"<[^>]+>", " ", text.group(1))) if text else ""
-                      plain = plain.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
-                      if re.search(r"(?<!\d)" + CODE + r"(?!\d)", plain):
-                          print("post", c.split('"')[0])
-                          return re.findall(r"tgme_widget_message_photo_wrap[^>]*?background-image:url\('([^']+)'\)", c)
-                  before = min(int(c.split('"')[0]) for c in chunks)
-              return []
-
-          def upload(img, first):
-              info = {"product_id": PID, "image_alt": "بگ سایز ادکلنی کد ۳۱۰۲", "default": first}
-              try:
-                  up = api("/api/v4/product-images/upload-url/", {"content_type": "image/jpeg", "size": len(img)})["data"]
-              except urllib.error.HTTPError as e:
-                  if e.code not in (404, 405):
-                      raise
-                  return api("/api/v4/product-images/", dict(info, order=0,
-                             image_base64="data:image/jpeg;base64," + base64.b64encode(img).decode()))
-              url = up["upload_url"]
-              if url.startswith("/"):
-                  url = SITE + url
-              http(url, img, dict(UA, **{"Content-Type": "image/jpeg"}), "PUT")
-              return api("/api/v4/product-images/upload-complete/", dict(info, key=up["key"]))
-
-          photos = find_photos()
-          print("photos:", len(photos))
-          for i, link in enumerate(photos):
-              try:
-                  res = upload(http(link), i == 0)
-                  print("OK", i + 1, res.get("message"))
-              except urllib.error.HTTPError as e:
-                  print("ERROR", i + 1, e.code, e.read().decode()[:300])
-                  break
+          import os, json, urllib.request, urllib.error
+          desc = """<div dir="rtl" style="text-align:right;line-height:2">
+          <p><strong>قیمت سایت ۳۰٪ بیشتر از قیمت کانال است. برای دیدن قیمت کانال و استعلام موجودی از پشتیبان، عضو کانال <a href="https://t.me/honaravval_gift">تلگرام</a>، <a href="https://ble.ir/honaravval_gift">بله</a> یا <a href="https://eitaa.com/honaravval_gift">ایتا</a> شوید.</strong></p>
+          <p>تماس: <a href="tel:09339817665">۰۹۳۳۹۸۱۷۶۶۵</a></p>
+          <h2>مشخصات</h2>
+          <ul><li>کد: ۳۱۰۲</li><li>ابعاد: ۱۳٫۵ × ۲۰ × ۱۰</li><li>جنس: مقوا ۲۳۰ گرم</li><li>بسته‌بندی: ۱۲ عددی</li></ul>
+          <h2>کاربردها</h2>
+          <ul><li>بسته‌بندی ادکلن، لوازم آرایشی و اکسسوری</li><li>هدیه تولد و مناسبت‌ها</li><li>فروشگاه‌های کادویی و عطرفروشی‌ها</li></ul>
+          <h2>خرید عمده بگ ادکلنی</h2>
+          <p>بگ سایز ادکلنی کد ۳۱۰۲ یک ساک دستی مقوایی مناسب عطرفروشی‌ها و فروشگاه‌های لوازم کادویی است. این بگ هدیه از مقوای ۲۳۰ گرمی ساخته شده و در بسته‌های ۱۲ عددی عرضه می‌شود. برای خرید عمده بگ ادکلنی و آگاهی از طرح‌های موجود، با پشتیبانی هنراول در ارتباط باشید.</p>
+          </div>"""
+          data = {"name": "بگ سایز ادکلنی کد ۳۱۰۲ - بسته ۱۲ عددی", "description": desc,
+                  "price": 967200, "stock_type": "limited", "stock": 3,
+                  "seo_title": "خرید عمده بگ سایز ادکلنی کد ۳۱۰۲ | هنراول",
+                  "seo_description": "خرید عمده بگ مقوایی سایز ادکلنی کد ۳۱۰۲، مقوای ۲۳۰ گرم، بسته ۱۲ عددی. استعلام موجودی از پشتیبانی هنراول."}
+          req = urllib.request.Request("https://honaravval.ir/api/v4/products/364/",
+              data=json.dumps(data).encode(), method="PATCH",
+              headers={"Authorization": "Api-Key " + os.environ["KEY"],
+                       "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+          try:
+              d = json.load(urllib.request.urlopen(req))["data"]
+              print(d["name"], d["price"], d["stock"], d["stock_type"])
+          except urllib.error.HTTPError as e:
+              print(e.code, e.read().decode()[:600])
           END
           python t.py
