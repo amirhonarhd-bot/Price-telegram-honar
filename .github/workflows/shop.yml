@@ -1,0 +1,24 @@
+name: shop
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+concurrency: shop
+permissions:
+  contents: write
+jobs:
+  shop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python shop_bot.py
+        env:
+          KEY: ${{ secrets.MIXIN_API_KEY }}
+          TOKEN: ${{ secrets.SHOP_BOT_TOKEN }}
+      - if: always()
+        run: |
+          test -f shop_state.json || exit 0
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add shop_state.json
+          git diff --cached --quiet || (git commit -m state && git pull --rebase && git push)
