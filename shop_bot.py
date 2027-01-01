@@ -4,7 +4,7 @@ SITE = "https://honaravval.ir"
 CHANNEL = "honaravval_gift"
 OWNER = "amir_artlove"          # فقط پیام‌های این آیدی پذیرفته می‌شود
 STATE = "shop_state.json"
-MARKUP, STOCK, BATCH = 1.3, 3, 20
+MARKUP, STOCK, BATCH = 1.3, 3, 1000
 UA = {"User-Agent": "Mozilla/5.0"}
 FA = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 EN = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -154,7 +154,7 @@ def create(state, post_id, p, photos):
         say(state, f"دسته‌بندی پیدا نشد و ساخته نشد:\nhttps://t.me/{CHANNEL}/{post_id}")
         return
     body = {"name": p["name"], "description": description(p), "price": p["price"],
-            "main_category_id": p["cat"], "available": False,
+            "main_category_id": p["cat"], "available": True,
             "seo_title": f"خرید عمده {p['name']} | هنراول"[:120],
             "seo_description": f"خرید عمده {p['name']}. استعلام موجودی از پشتیبانی هنراول."[:300]}
     product_id = api("products/", body, "POST")["data"]["id"]
